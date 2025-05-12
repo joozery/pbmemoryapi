@@ -1,4 +1,3 @@
-// routes/admin.js
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcrypt');
@@ -6,10 +5,11 @@ const jwt = require('jsonwebtoken');
 const connection = require('../db/db');
 require('dotenv').config();
 
-// ✅ Register Admin
+// ✅ REGISTER ADMIN
 router.post('/register', async (req, res) => {
   const email = req.body.email?.trim();
-  const { password, name } = req.body;
+  const password = req.body.password?.trim();
+  const { name } = req.body;
 
   if (!email || !password || !name) {
     return res.status(400).json({ error: 'กรุณากรอกข้อมูลให้ครบ' });
@@ -26,7 +26,7 @@ router.post('/register', async (req, res) => {
     try {
       const hashed = await bcrypt.hash(password, 10);
       const insertSql = 'INSERT INTO admins (email, password, name, role) VALUES (?, ?, ?, ?)';
-      connection.query(insertSql, [email, hashed, name, 'admin'], (err2, result) => {
+      connection.query(insertSql, [email, hashed, name, 'admin'], (err2) => {
         if (err2) return res.status(500).json({ error: 'ไม่สามารถสร้างบัญชีได้' });
 
         console.log(`✅ สมัครแอดมินใหม่: ${email}`);
@@ -38,10 +38,10 @@ router.post('/register', async (req, res) => {
   });
 });
 
-// ✅ Login
+// ✅ LOGIN ADMIN
 router.post('/login', (req, res) => {
   const email = req.body.email?.trim();
-  const { password } = req.body;
+  const password = req.body.password?.trim();
 
   if (!email || !password) {
     return res.status(400).json({ error: 'กรุณากรอกอีเมลและรหัสผ่าน' });
@@ -63,8 +63,8 @@ router.post('/login', (req, res) => {
 
     const admin = results[0];
 
-    if (!admin.password) {
-      return res.status(401).json({ error: 'บัญชีนี้ไม่มีรหัสผ่าน' });
+    if (!admin.password || typeof admin.password !== 'string') {
+      return res.status(401).json({ error: 'บัญชีนี้ไม่มีรหัสผ่านที่ถูกต้อง' });
     }
 
     try {
@@ -113,7 +113,7 @@ router.post('/login', (req, res) => {
   });
 });
 
-// ✅ Middleware ตรวจ token
+// ✅ MIDDLEWARE: ตรวจ token
 const authMiddleware = (req, res, next) => {
   const authHeader = req.headers.authorization;
 
