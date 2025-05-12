@@ -1,3 +1,4 @@
+// routes/admin.js
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcrypt');
@@ -5,9 +6,42 @@ const jwt = require('jsonwebtoken');
 const connection = require('../db/db');
 require('dotenv').config();
 
-// [POST] /api/admin/login
+// ✅ Register Admin
+router.post('/register', async (req, res) => {
+  const email = req.body.email?.trim();
+  const { password, name } = req.body;
+
+  if (!email || !password || !name) {
+    return res.status(400).json({ error: 'กรุณากรอกข้อมูลให้ครบ' });
+  }
+
+  const checkSql = 'SELECT * FROM admins WHERE email = ?';
+  connection.query(checkSql, [email], async (err, results) => {
+    if (err) return res.status(500).json({ error: 'Database error' });
+
+    if (results.length > 0) {
+      return res.status(409).json({ error: 'อีเมลนี้ถูกใช้แล้ว' });
+    }
+
+    try {
+      const hashed = await bcrypt.hash(password, 10);
+      const insertSql = 'INSERT INTO admins (email, password, name, role) VALUES (?, ?, ?, ?)';
+      connection.query(insertSql, [email, hashed, name, 'admin'], (err2, result) => {
+        if (err2) return res.status(500).json({ error: 'ไม่สามารถสร้างบัญชีได้' });
+
+        console.log(`✅ สมัครแอดมินใหม่: ${email}`);
+        res.status(201).json({ message: 'สร้างบัญชีแอดมินสำเร็จ' });
+      });
+    } catch (e) {
+      return res.status(500).json({ error: 'เกิดข้อผิดพลาดขณะเข้ารหัสรหัสผ่าน' });
+    }
+  });
+});
+
+// ✅ Login
 router.post('/login', (req, res) => {
-  const { email, password } = req.body;
+  const email = req.body.email?.trim();
+  const { password } = req.body;
 
   if (!email || !password) {
     return res.status(400).json({ error: 'กรุณากรอกอีเมลและรหัสผ่าน' });
