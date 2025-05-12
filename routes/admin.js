@@ -39,10 +39,12 @@ router.post('/login', (req, res) => {
       if (isHashed) {
         const isMatch = await bcrypt.compare(password, admin.password);
         if (!isMatch) {
+          console.warn(`🔒 bcrypt.compare ล้มเหลว: password ไม่ตรงสำหรับ ${email}`);
           return res.status(401).json({ error: 'รหัสผ่านไม่ถูกต้อง' });
         }
       } else {
         if (password !== admin.password) {
+          console.warn(`🔐 plain password ไม่ตรง: ${password} ≠ ${admin.password}`);
           return res.status(401).json({ error: 'รหัสผ่านไม่ถูกต้อง' });
         }
       }
@@ -62,6 +64,8 @@ router.post('/login', (req, res) => {
       { expiresIn: '1d' }
     );
 
+    console.log(`✅ Admin ${admin.email} login สำเร็จ | สร้าง token แล้ว`);
+
     res.json({
       message: 'เข้าสู่ระบบสำเร็จ',
       token,
@@ -78,6 +82,7 @@ router.post('/login', (req, res) => {
 // ✅ Middleware ตรวจ token
 const authMiddleware = (req, res, next) => {
   const authHeader = req.headers.authorization;
+
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Token ไม่ถูกต้อง' });
   }
