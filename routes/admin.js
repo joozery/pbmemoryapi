@@ -20,6 +20,9 @@ router.post('/login', (req, res) => {
       return res.status(500).json({ error: 'Database error' });
     }
 
+    console.log('📥 Email ที่รับมา:', email);
+    console.log('🧾 ผลลัพธ์ DB:', results);
+
     if (results.length === 0) {
       return res.status(401).json({ error: 'ไม่พบผู้ใช้งาน' });
     }
@@ -39,7 +42,6 @@ router.post('/login', (req, res) => {
           return res.status(401).json({ error: 'รหัสผ่านไม่ถูกต้อง' });
         }
       } else {
-        // เปรียบเทียบ plain-text
         if (password !== admin.password) {
           return res.status(401).json({ error: 'รหัสผ่านไม่ถูกต้อง' });
         }
@@ -70,6 +72,32 @@ router.post('/login', (req, res) => {
         role: admin.role,
       },
     });
+  });
+});
+
+// ✅ Middleware ตรวจ token
+const authMiddleware = (req, res, next) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Token ไม่ถูกต้อง' });
+  }
+
+  const token = authHeader.split(' ')[1];
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.admin = decoded;
+    next();
+  } catch (err) {
+    return res.status(401).json({ error: 'Token หมดอายุหรือไม่ถูกต้อง' });
+  }
+};
+
+// ✅ [GET] /api/admin/me
+router.get('/me', authMiddleware, (req, res) => {
+  res.json({
+    message: 'ข้อมูลผู้ใช้',
+    admin: req.admin,
   });
 });
 
