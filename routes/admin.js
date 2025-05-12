@@ -1,22 +1,19 @@
-// routes/admin.js
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const connection = require('../db/db'); // เชื่อม MySQL
+const connection = require('../db/db');
 require('dotenv').config();
 
 // [POST] /api/admin/login
 router.post('/login', (req, res) => {
   const { email, password } = req.body;
 
-  // ตรวจสอบว่ามีข้อมูลหรือไม่
   if (!email || !password) {
     return res.status(400).json({ error: 'กรุณากรอกอีเมลและรหัสผ่าน' });
   }
 
   const sql = 'SELECT * FROM admins WHERE email = ?';
-
   connection.query(sql, [email], async (err, results) => {
     if (err) {
       console.error('❌ Database error:', err);
@@ -34,12 +31,21 @@ router.post('/login', (req, res) => {
     }
 
     try {
-      const isMatch = await bcrypt.compare(password, admin.password);
-      if (!isMatch) {
-        return res.status(401).json({ error: 'รหัสผ่านไม่ถูกต้อง' });
+      const isHashed = admin.password.startsWith('$2b$');
+
+      if (isHashed) {
+        const isMatch = await bcrypt.compare(password, admin.password);
+        if (!isMatch) {
+          return res.status(401).json({ error: 'รหัสผ่านไม่ถูกต้อง' });
+        }
+      } else {
+        // เปรียบเทียบ plain-text
+        if (password !== admin.password) {
+          return res.status(401).json({ error: 'รหัสผ่านไม่ถูกต้อง' });
+        }
       }
     } catch (err) {
-      console.error('❌ Bcrypt error:', err);
+      console.error('❌ Password check error:', err);
       return res.status(500).json({ error: 'เกิดข้อผิดพลาดในการตรวจสอบรหัสผ่าน' });
     }
 
