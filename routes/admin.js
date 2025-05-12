@@ -10,18 +10,42 @@ require('dotenv').config();
 router.post('/login', (req, res) => {
   const { email, password } = req.body;
 
+  // ตรวจสอบว่ามีข้อมูลหรือไม่
+  if (!email || !password) {
+    return res.status(400).json({ error: 'กรุณากรอกอีเมลและรหัสผ่าน' });
+  }
+
   const sql = 'SELECT * FROM admins WHERE email = ?';
+
   connection.query(sql, [email], async (err, results) => {
-    if (err) return res.status(500).json({ error: 'Database error' });
+    if (err) {
+      console.error('❌ Database error:', err);
+      return res.status(500).json({ error: 'Database error' });
+    }
+
     if (results.length === 0) {
       return res.status(401).json({ error: 'ไม่พบผู้ใช้งาน' });
     }
 
     const admin = results[0];
 
-    const isMatch = await bcrypt.compare(password, admin.password);
-    if (!isMatch) {
-      return res.status(401).json({ error: 'รหัสผ่านไม่ถูกต้อง' });
+    if (!admin.password) {
+      return res.status(401).json({ error: 'บัญชีนี้ไม่มีรหัสผ่าน' });
+    }
+
+    try {
+      const isMatch = await bcrypt.compare(password, admin.password);
+      if (!isMatch) {
+        return res.status(401).json({ error: 'รหัสผ่านไม่ถูกต้อง' });
+      }
+    } catch (err) {
+      console.error('❌ Bcrypt error:', err);
+      return res.status(500).json({ error: 'เกิดข้อผิดพลาดในการตรวจสอบรหัสผ่าน' });
+    }
+
+    if (!process.env.JWT_SECRET) {
+      console.error('❌ JWT_SECRET ไม่ได้ตั้งค่าใน .env');
+      return res.status(500).json({ error: 'Server configuration error' });
     }
 
     const token = jwt.sign(
