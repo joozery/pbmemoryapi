@@ -11,7 +11,8 @@ const storage = multer.memoryStorage();
 const upload = multer({ storage });
 
 // POST /api/card-assets (upload)
-router.post("/", upload.single("file"), async (req, res) => {
+router.post("/upload", upload.single("file"), async (req, res) => {
+
   try {
     const { type } = req.body;
     const file = req.file;
