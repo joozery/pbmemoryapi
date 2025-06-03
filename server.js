@@ -31,9 +31,11 @@ app.get('/', (req, res) => {
 // ==== Routes อื่นๆ ====
 const adminRoutes = require('./routes/admin');
 const cardAssetRoutes = require('./routes/cardAssets'); // ✅ เพิ่มบรรทัดนี้
+const eventRoutes = require('./routes/events');
 
 app.use('/api/admin', adminRoutes);
 app.use('/api/card-assets', cardAssetRoutes); // ✅ เพิ่มบรรทัดนี้
+app.use('/api/events', eventRoutes); // ✅
 
 // Port
 const PORT = process.env.PORT || 5000;

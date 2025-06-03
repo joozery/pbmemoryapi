@@ -1,0 +1,97 @@
+const express = require('express');
+const router = express.Router();
+const multer = require('multer');
+const db = require('../db/db');
+const cloudinary = require('../db/cloudinary');
+
+// ตั้งค่าการอัปโหลดภาพ
+const storage = multer.memoryStorage();
+const upload = multer({ storage });
+
+// ✅ POST /api/events - สร้างงานใหม่
+router.post('/', upload.single('cover'), async (req, res) => {
+  try {
+    const {
+      title,
+      eventDate,
+      showWishButton,
+      wishButtonText,
+      wishButtonBg,
+      wishButtonTextColor,
+
+      showSlipButton,
+      slipButtonText,
+      slipButtonBg,
+      slipButtonTextColor,
+
+      showViewWishesButton,
+      viewWishesButtonText,
+      viewWishesButtonBg,
+      viewWishesButtonTextColor
+    } = req.body;
+
+    let coverImageUrl = null;
+
+    // ✅ อัปโหลดภาพหน้าปกขึ้น Cloudinary
+    if (req.file) {
+      const result = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: 'event_covers' },
+          (error, result) => {
+            if (error) return reject(error);
+            resolve(result);
+          }
+        );
+        stream.end(req.file.buffer);
+      });
+
+      coverImageUrl = result.secure_url;
+    }
+
+    // ✅ บันทึกลง MySQL
+    const sql = `
+      INSERT INTO events (
+        title, event_date, cover_image,
+
+        show_wish_button, wish_button_text, wish_button_bg, wish_button_text_color,
+        show_slip_button, slip_button_text, slip_button_bg, slip_button_text_color,
+        show_view_wishes_button, view_wishes_button_text, view_wishes_button_bg, view_wishes_button_text_color
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `;
+
+    const values = [
+      title,
+      eventDate,
+      coverImageUrl,
+
+      showWishButton === 'true',
+      wishButtonText,
+      wishButtonBg,
+      wishButtonTextColor,
+
+      showSlipButton === 'true',
+      slipButtonText,
+      slipButtonBg,
+      slipButtonTextColor,
+
+      showViewWishesButton === 'true',
+      viewWishesButtonText,
+      viewWishesButtonBg,
+      viewWishesButtonTextColor,
+    ];
+
+    db.query(sql, values, (err, result) => {
+      if (err) {
+        console.error('❌ MySQL insert error:', err);
+        return res.status(500).json({ error: 'Database error' });
+      }
+
+      res.status(201).json({ success: true, id: result.insertId });
+    });
+  } catch (error) {
+    console.error('❌ Upload or insert error:', error);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
+
+module.exports = router;
