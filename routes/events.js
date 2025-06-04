@@ -55,15 +55,14 @@ router.post('/', upload.single('cover'), async (req, res) => {
 
     // ✅ บันทึกลง MySQL
     const sql = `
-      INSERT INTO events (
-        title, event_date, cover_image,
-
-        show_wish_button, wish_button_text, wish_button_bg, wish_button_text_color,
-        show_slip_button, slip_button_text, slip_button_bg, slip_button_text_color,
-        show_view_wishes_button, view_wishes_button_text, view_wishes_button_bg, view_wishes_button_text_color,
-        groom_label, bride_label, groom_icon, bride_icon
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `;
+  INSERT INTO events (
+    title, event_date, cover_image,
+    show_wish_button, wish_button_text, wish_button_bg, wish_button_text_color,
+    show_slip_button, slip_button_text, slip_button_bg, slip_button_text_color,
+    show_view_wishes_button, view_wishes_button_text, view_wishes_button_bg, view_wishes_button_text_color,
+    groom_label, bride_label, groom_icon, bride_icon
+  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+`;
 
     const values = [
       title,
@@ -84,6 +83,7 @@ router.post('/', upload.single('cover'), async (req, res) => {
       viewWishesButtonText,
       viewWishesButtonBg,
       viewWishesButtonTextColor,
+      
       groomLabel,
       brideLabel,
       groomIcon,
