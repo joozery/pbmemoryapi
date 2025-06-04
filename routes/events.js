@@ -27,7 +27,12 @@ router.post('/', upload.single('cover'), async (req, res) => {
       showViewWishesButton,
       viewWishesButtonText,
       viewWishesButtonBg,
-      viewWishesButtonTextColor
+      viewWishesButtonTextColor,
+
+      groomLabel,
+      brideLabel,
+      groomIcon,
+      brideIcon,
     } = req.body;
 
     let coverImageUrl = null;
@@ -55,7 +60,8 @@ router.post('/', upload.single('cover'), async (req, res) => {
 
         show_wish_button, wish_button_text, wish_button_bg, wish_button_text_color,
         show_slip_button, slip_button_text, slip_button_bg, slip_button_text_color,
-        show_view_wishes_button, view_wishes_button_text, view_wishes_button_bg, view_wishes_button_text_color
+        show_view_wishes_button, view_wishes_button_text, view_wishes_button_bg, view_wishes_button_text_color,
+        groom_label, bride_label, groom_icon, bride_icon
       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `;
 
@@ -78,6 +84,10 @@ router.post('/', upload.single('cover'), async (req, res) => {
       viewWishesButtonText,
       viewWishesButtonBg,
       viewWishesButtonTextColor,
+      groomLabel,
+      brideLabel,
+      groomIcon,
+      brideIcon
     ];
 
     db.query(sql, values, (err, result) => {
@@ -151,6 +161,11 @@ router.put('/:id', upload.single('cover'), async (req, res) => {
         viewWishesButtonText,
         viewWishesButtonBg,
         viewWishesButtonTextColor,
+
+        groomLabel,
+        brideLabel,
+        groomIcon,
+        brideIcon,
       } = req.body;
   
       let coverImageUrl = req.body.cover_image || null;
@@ -187,7 +202,8 @@ if (!coverImageUrl) {
           title = ?, event_date = ?, cover_image = ?,
           show_wish_button = ?, wish_button_text = ?, wish_button_bg = ?, wish_button_text_color = ?,
           show_slip_button = ?, slip_button_text = ?, slip_button_bg = ?, slip_button_text_color = ?,
-          show_view_wishes_button = ?, view_wishes_button_text = ?, view_wishes_button_bg = ?, view_wishes_button_text_color = ?
+          show_view_wishes_button = ?, view_wishes_button_text = ?, view_wishes_button_bg = ?, view_wishes_button_text_color = ?,
+          groom_label = ?, bride_label = ?, groom_icon = ?, bride_icon = ?
         WHERE id = ?
       `;
   
@@ -207,6 +223,10 @@ if (!coverImageUrl) {
         viewWishesButtonText,
         viewWishesButtonBg,
         viewWishesButtonTextColor,
+        groomLabel,
+        brideLabel,
+        groomIcon,
+        brideIcon,
         req.params.id,
       ];
   
