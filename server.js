@@ -33,13 +33,13 @@ const adminRoutes = require('./routes/admin');
 const cardAssetRoutes = require('./routes/cardAssets'); // ✅ เพิ่มบรรทัดนี้
 const eventRoutes = require('./routes/events');
 const templatesRouter = require("./routes/templates");
-const wishesRoutes = require("./routes/wishes");
+const wishesRoutes = require("./routes/wishes"); // ← ถ้าไฟล์ไม่อยู่จริง หรือ export ไม่ถูกจะพัง
 
 app.use('/api/admin', adminRoutes);
 app.use('/api/card-assets', cardAssetRoutes); // ✅ เพิ่มบรรทัดนี้
 app.use('/api/events', eventRoutes); // ✅
 app.use("/api/templates", templatesRouter);
-app.use("/api/wishes", wishesRoutes); // ✅ ต้องมีบรรทัดนี้
+app.use("/api/wishes", wishesRoutes);
 
 // Port
 const PORT = process.env.PORT || 5000;
