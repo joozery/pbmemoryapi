@@ -69,4 +69,31 @@ router.get("/", (req, res) => {
   });
 });
 
+// GET /api/templates/:id - ดึง template พร้อม elements
+router.get("/:id", (req, res) => {
+    const templateId = req.params.id;
+  
+    db.execute("SELECT * FROM templates WHERE id = ?", [templateId], (err, templateResults) => {
+      if (err || templateResults.length === 0) {
+        console.error("❌ Get template error:", err);
+        return res.status(404).json({ error: "Template not found" });
+      }
+  
+      const template = templateResults[0];
+  
+      db.execute(
+        "SELECT * FROM template_elements WHERE template_id = ?",
+        [templateId],
+        (err, elementResults) => {
+          if (err) {
+            console.error("❌ Get template elements error:", err);
+            return res.status(500).json({ error: "Element fetch failed" });
+          }
+  
+          res.json({ ...template, elements: elementResults });
+        }
+      );
+    });
+  });
+
 module.exports = router;
