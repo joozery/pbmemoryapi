@@ -154,22 +154,34 @@ router.put('/:id', upload.single('cover'), async (req, res) => {
       } = req.body;
   
       let coverImageUrl = req.body.cover_image || null;
-  
-      // ✅ ถ้ามีไฟล์ใหม่ ให้อัปโหลดขึ้น Cloudinary
-      if (req.file) {
-        const result = await new Promise((resolve, reject) => {
-          const stream = cloudinary.uploader.upload_stream(
-            { folder: 'event_covers' },
-            (error, result) => {
-              if (error) return reject(error);
-              resolve(result);
-            }
-          );
-          stream.end(req.file.buffer);
-        });
-        coverImageUrl = result.secure_url;
+
+// ✅ ถ้ามีไฟล์ใหม่ ให้อัปโหลดขึ้น Cloudinary
+if (req.file) {
+  const result = await new Promise((resolve, reject) => {
+    const stream = cloudinary.uploader.upload_stream(
+      { folder: 'event_covers' },
+      (error, result) => {
+        if (error) return reject(error);
+        resolve(result);
       }
-  
+    );
+    stream.end(req.file.buffer);
+  });
+  coverImageUrl = result.secure_url;
+}
+
+// ✅ ถ้าไม่มีทั้ง req.file และ coverImageUrl → ดึงจาก DB เดิม
+if (!coverImageUrl) {
+  const [rows] = await new Promise((resolve, reject) => {
+    db.query("SELECT cover_image FROM events WHERE id = ?", [req.params.id], (err, result) => {
+      if (err) return reject(err);
+      resolve([result]);
+    });
+  });
+  if (rows && rows.length > 0) {
+    coverImageUrl = rows[0].cover_image;
+  }
+}
       const sql = `
         UPDATE events SET
           title = ?, event_date = ?, cover_image = ?,
