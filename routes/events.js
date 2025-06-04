@@ -107,6 +107,18 @@ router.get('/', (req, res) => {
       res.json(results);
     });
   });
+
+  // ✅ GET /api/events/:id
+router.get('/:id', (req, res) => {
+    const sql = 'SELECT * FROM events WHERE id = ?';
+    db.query(sql, [req.params.id], (err, results) => {
+      if (err || results.length === 0) {
+        return res.status(404).json({ error: 'Event not found' });
+      }
+      res.json(results[0]);
+    });
+  });
+  
   
   // ✅ export router หลังจากประกาศ route ทั้งหมด
   module.exports = router;
