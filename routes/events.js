@@ -94,4 +94,20 @@ router.post('/', upload.single('cover'), async (req, res) => {
   }
 });
 
-module.exports = router;
+// ✅ GET /api/events - ดึงรายการงานทั้งหมด
+router.get('/', (req, res) => {
+    const sql = 'SELECT * FROM events ORDER BY id DESC';
+  
+    db.query(sql, (err, results) => {
+      if (err) {
+        console.error('❌ MySQL fetch error:', err);
+        return res.status(500).json({ error: 'Database error' });
+      }
+  
+      res.json(results);
+    });
+  });
+  
+  // ✅ export router หลังจากประกาศ route ทั้งหมด
+  module.exports = router;
+
