@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const db = require("../config/db");
+const db = require('../db/db'); // ✅ ต้องตรง path
 
 // POST /api/templates
 router.post("/", async (req, res) => {
