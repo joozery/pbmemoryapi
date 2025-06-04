@@ -152,4 +152,12 @@ router.put("/:id", (req, res) => {
     );
   });
 
+  router.delete('/api/templates/:id', (req, res) => {
+    const id = req.params.id;
+    db.query("DELETE FROM templates WHERE id = ?", [id], (err, result) => {
+      if (err) return res.status(500).json({ error: "Delete failed" });
+      return res.json({ success: true });
+    });
+  });
+
 module.exports = router;
