@@ -118,6 +118,99 @@ router.get('/:id', (req, res) => {
       res.json(results[0]);
     });
   });
+
+  // ✅ DELETE /api/events/:id - ลบงาน
+router.delete('/:id', (req, res) => {
+    const sql = 'DELETE FROM events WHERE id = ?';
+    db.query(sql, [req.params.id], (err, result) => {
+      if (err) {
+        console.error('❌ MySQL delete error:', err);
+        return res.status(500).json({ error: 'Database error' });
+      }
+      res.json({ success: true });
+    });
+  });
+
+  // ✅ PUT /api/events/:id - แก้ไขงาน
+router.put('/:id', upload.single('cover'), async (req, res) => {
+    try {
+      const {
+        title,
+        eventDate,
+        showWishButton,
+        wishButtonText,
+        wishButtonBg,
+        wishButtonTextColor,
+  
+        showSlipButton,
+        slipButtonText,
+        slipButtonBg,
+        slipButtonTextColor,
+  
+        showViewWishesButton,
+        viewWishesButtonText,
+        viewWishesButtonBg,
+        viewWishesButtonTextColor,
+      } = req.body;
+  
+      let coverImageUrl = req.body.cover_image || null;
+  
+      // ✅ ถ้ามีไฟล์ใหม่ ให้อัปโหลดขึ้น Cloudinary
+      if (req.file) {
+        const result = await new Promise((resolve, reject) => {
+          const stream = cloudinary.uploader.upload_stream(
+            { folder: 'event_covers' },
+            (error, result) => {
+              if (error) return reject(error);
+              resolve(result);
+            }
+          );
+          stream.end(req.file.buffer);
+        });
+        coverImageUrl = result.secure_url;
+      }
+  
+      const sql = `
+        UPDATE events SET
+          title = ?, event_date = ?, cover_image = ?,
+          show_wish_button = ?, wish_button_text = ?, wish_button_bg = ?, wish_button_text_color = ?,
+          show_slip_button = ?, slip_button_text = ?, slip_button_bg = ?, slip_button_text_color = ?,
+          show_view_wishes_button = ?, view_wishes_button_text = ?, view_wishes_button_bg = ?, view_wishes_button_text_color = ?
+        WHERE id = ?
+      `;
+  
+      const values = [
+        title,
+        eventDate,
+        coverImageUrl,
+        showWishButton === 'true',
+        wishButtonText,
+        wishButtonBg,
+        wishButtonTextColor,
+        showSlipButton === 'true',
+        slipButtonText,
+        slipButtonBg,
+        slipButtonTextColor,
+        showViewWishesButton === 'true',
+        viewWishesButtonText,
+        viewWishesButtonBg,
+        viewWishesButtonTextColor,
+        req.params.id,
+      ];
+  
+      db.query(sql, values, (err, result) => {
+        if (err) {
+          console.error('❌ MySQL update error:', err);
+          return res.status(500).json({ error: 'Database error' });
+        }
+  
+        res.json({ success: true });
+      });
+    } catch (error) {
+      console.error('❌ Update event error:', error);
+      res.status(500).json({ error: 'Internal Server Error' });
+    }
+  });
   
   
   // ✅ export router หลังจากประกาศ route ทั้งหมด
