@@ -1,53 +1,72 @@
 const express = require("express");
 const router = express.Router();
-const db = require('../db/db'); // ✅ ต้องตรง path
+const db = require('../db/db'); // เชื่อมต่อฐานข้อมูลแบบ mysql2 ปกติ (ไม่ใช่ promise)
 
 // POST /api/templates
-router.post("/", async (req, res) => {
-    const { name, background, frame, textbox, elements } = req.body;
-    try {
-      const templateResult = await query(
-        "INSERT INTO templates (name, background, frame, textbox) VALUES (?, ?, ?, ?)",
-        [name, background, frame, textbox]
-      );
-  
-      const templateId = templateResult.insertId;
-  
-      for (const el of elements) {
-        await query(
-          `INSERT INTO template_elements (template_id, type, text, src, x, y, width, height, fontSize)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-          [
-            templateId,
-            el.type,
-            el.text || null,
-            el.src || null,
-            el.x,
-            el.y,
-            el.width,
-            el.height,
-            el.fontSize || null,
-          ]
-        );
+router.post("/", (req, res) => {
+  const { name, background, frame, textbox, elements } = req.body;
+
+  db.execute(
+    "INSERT INTO templates (name, background, frame, textbox) VALUES (?, ?, ?, ?)",
+    [name, background, frame, textbox],
+    (err, result) => {
+      if (err) {
+        console.error("❌ Insert template error:", err);
+        return res.status(500).json({ error: "DB error" });
       }
-  
-      res.status(201).json({ success: true, templateId });
-    } catch (err) {
-      console.error("❌ Save template error:", err);
-      res.status(500).json({ error: "Internal server error" });
+
+      const templateId = result.insertId;
+
+      if (!elements || elements.length === 0) {
+        return res.status(201).json({ success: true, templateId });
+      }
+
+      const insertTasks = elements.map((el) => {
+        return new Promise((resolve, reject) => {
+          db.execute(
+            `INSERT INTO template_elements (template_id, type, text, src, x, y, width, height, fontSize)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              templateId,
+              el.type,
+              el.text || null,
+              el.src || null,
+              el.x,
+              el.y,
+              el.width,
+              el.height,
+              el.fontSize || null,
+            ],
+            (err) => {
+              if (err) return reject(err);
+              resolve();
+            }
+          );
+        });
+      });
+
+      Promise.all(insertTasks)
+        .then(() => {
+          res.status(201).json({ success: true, templateId });
+        })
+        .catch((err) => {
+          console.error("❌ Insert element error:", err);
+          res.status(500).json({ error: "Element insert failed" });
+        });
     }
-  });
+  );
+});
 
 // GET /api/templates
 router.get("/", (req, res) => {
-    db.execute("SELECT * FROM templates ORDER BY created_at DESC", (err, results) => {
-      if (err) {
-        console.error("❌ Get templates error:", err);
-        return res.status(500).json({ error: "Internal server error" });
-      }
-  
-      res.json(results);
-    });
+  db.execute("SELECT * FROM templates ORDER BY created_at DESC", (err, results) => {
+    if (err) {
+      console.error("❌ Get templates error:", err);
+      return res.status(500).json({ error: "Internal server error" });
+    }
+
+    res.json(results);
   });
+});
 
 module.exports = router;
