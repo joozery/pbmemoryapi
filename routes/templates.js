@@ -152,10 +152,19 @@ router.put("/:id", (req, res) => {
     );
   });
 
-  router.delete('/api/templates/:id', (req, res) => {
+  router.delete('/:id', (req, res) => {
     const id = req.params.id;
-    db.query("DELETE FROM templates WHERE id = ?", [id], (err, result) => {
-      if (err) return res.status(500).json({ error: "Delete failed" });
+  
+    db.execute("DELETE FROM templates WHERE id = ?", [id], (err, result) => {
+      if (err) {
+        console.error("❌ ลบ template ล้มเหลว:", err);
+        return res.status(500).json({ error: "Delete failed" });
+      }
+  
+      if (result.affectedRows === 0) {
+        return res.status(404).json({ error: "ไม่พบเทมเพลต" });
+      }
+  
       return res.json({ success: true });
     });
   });
