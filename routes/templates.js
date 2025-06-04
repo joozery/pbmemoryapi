@@ -39,14 +39,15 @@ router.post("/", async (req, res) => {
 });
 
 // GET /api/templates
-router.get("/", async (req, res) => {
-  try {
-    const [templates] = await db.execute("SELECT * FROM templates ORDER BY created_at DESC");
-    res.json(templates);
-  } catch (err) {
-    console.error("❌ Get templates error:", err);
-    res.status(500).json({ error: "Internal server error" });
-  }
-});
+router.get("/", (req, res) => {
+    db.execute("SELECT * FROM templates ORDER BY created_at DESC", (err, results) => {
+      if (err) {
+        console.error("❌ Get templates error:", err);
+        return res.status(500).json({ error: "Internal server error" });
+      }
+  
+      res.json(results);
+    });
+  });
 
 module.exports = router;
