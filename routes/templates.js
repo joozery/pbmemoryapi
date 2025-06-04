@@ -96,4 +96,60 @@ router.get("/:id", (req, res) => {
     });
   });
 
+  // PUT /api/templates/:id - แก้ไข template + ลบและเพิ่ม elements ใหม่
+router.put("/:id", (req, res) => {
+    const templateId = req.params.id;
+    const { name, background, frame, textbox, elements } = req.body;
+  
+    db.execute(
+      "UPDATE templates SET name = ?, background = ?, frame = ?, textbox = ? WHERE id = ?",
+      [name, background, frame, textbox, templateId],
+      (err) => {
+        if (err) {
+          console.error("❌ Update template error:", err);
+          return res.status(500).json({ error: "Update failed" });
+        }
+  
+        // ลบ elements เก่าก่อน
+        db.execute("DELETE FROM template_elements WHERE template_id = ?", [templateId], (err) => {
+          if (err) {
+            console.error("❌ Delete old elements error:", err);
+            return res.status(500).json({ error: "Delete elements failed" });
+          }
+  
+          const insertTasks = elements.map((el) => {
+            return new Promise((resolve, reject) => {
+              db.execute(
+                `INSERT INTO template_elements (template_id, type, text, src, x, y, width, height, fontSize)
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                [
+                  templateId,
+                  el.type,
+                  el.text || null,
+                  el.src || null,
+                  el.x,
+                  el.y,
+                  el.width,
+                  el.height,
+                  el.fontSize || null,
+                ],
+                (err) => {
+                  if (err) return reject(err);
+                  resolve();
+                }
+              );
+            });
+          });
+  
+          Promise.all(insertTasks)
+            .then(() => res.json({ success: true }))
+            .catch((err) => {
+              console.error("❌ Insert updated elements error:", err);
+              res.status(500).json({ error: "Insert elements failed" });
+            });
+        });
+      }
+    );
+  });
+
 module.exports = router;
