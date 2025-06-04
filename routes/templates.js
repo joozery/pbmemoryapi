@@ -4,27 +4,58 @@ const db = require('../db/db'); // เชื่อมต่อฐานข้อ
 
 // POST /api/templates
 router.post("/", (req, res) => {
-  const { name, background, frame, textbox, elements } = req.body;
-
-  db.execute(
-    "INSERT INTO templates (name, background, frame, textbox) VALUES (?, ?, ?, ?)",
-    [name, background, frame, textbox],
-    (err, result) => {
+    const {
+      name,
+      background,
+      frame,
+      textbox,
+      elements,
+      framePosition,
+      frameSize,
+      textboxProps,
+    } = req.body;
+  
+    const insertQuery = `
+      INSERT INTO templates 
+      (name, background, frame, textbox,
+       frame_x, frame_y, frame_width, frame_height,
+       textbox_x, textbox_y, textbox_width, textbox_height, textbox_rotate)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `;
+  
+    const insertValues = [
+      name,
+      background,
+      frame,
+      textbox,
+      framePosition?.x || 0,
+      framePosition?.y || 0,
+      frameSize?.width || 0,
+      frameSize?.height || 0,
+      textboxProps?.x || 0,
+      textboxProps?.y || 0,
+      textboxProps?.width || 0,
+      textboxProps?.height || 0,
+      textboxProps?.rotate || 0,
+    ];
+  
+    db.execute(insertQuery, insertValues, (err, result) => {
       if (err) {
         console.error("❌ Insert template error:", err);
         return res.status(500).json({ error: "DB error" });
       }
-
+  
       const templateId = result.insertId;
-
+  
       if (!elements || elements.length === 0) {
         return res.status(201).json({ success: true, templateId });
       }
-
+  
       const insertTasks = elements.map((el) => {
         return new Promise((resolve, reject) => {
           db.execute(
-            `INSERT INTO template_elements (template_id, type, text, src, x, y, width, height, fontSize)
+            `INSERT INTO template_elements 
+             (template_id, type, text, src, x, y, width, height, fontSize)
              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
               templateId,
@@ -44,7 +75,7 @@ router.post("/", (req, res) => {
           );
         });
       });
-
+  
       Promise.all(insertTasks)
         .then(() => {
           res.status(201).json({ success: true, templateId });
@@ -53,9 +84,8 @@ router.post("/", (req, res) => {
           console.error("❌ Insert element error:", err);
           res.status(500).json({ error: "Element insert failed" });
         });
-    }
-  );
-});
+    });
+  });
 
 // GET /api/templates
 router.get("/", (req, res) => {
@@ -97,57 +127,88 @@ router.get("/:id", (req, res) => {
   });
 
   // PUT /api/templates/:id - แก้ไข template + ลบและเพิ่ม elements ใหม่
-router.put("/:id", (req, res) => {
+  router.put("/:id", (req, res) => {
     const templateId = req.params.id;
-    const { name, background, frame, textbox, elements } = req.body;
+    const {
+      name,
+      background,
+      frame,
+      textbox,
+      elements,
+      framePosition,
+      frameSize,
+      textboxProps,
+    } = req.body;
   
     db.execute(
-      "UPDATE templates SET name = ?, background = ?, frame = ?, textbox = ? WHERE id = ?",
-      [name, background, frame, textbox, templateId],
+      `UPDATE templates 
+       SET name = ?, background = ?, frame = ?, textbox = ?, 
+           frame_x = ?, frame_y = ?, frame_width = ?, frame_height = ?, 
+           textbox_x = ?, textbox_y = ?, textbox_width = ?, textbox_height = ?, textbox_rotate = ?
+       WHERE id = ?`,
+      [
+        name,
+        background,
+        frame,
+        textbox,
+        framePosition?.x || 0,
+        framePosition?.y || 0,
+        frameSize?.width || 0,
+        frameSize?.height || 0,
+        textboxProps?.x || 0,
+        textboxProps?.y || 0,
+        textboxProps?.width || 0,
+        textboxProps?.height || 0,
+        textboxProps?.rotate || 0,
+        templateId,
+      ],
       (err) => {
         if (err) {
           console.error("❌ Update template error:", err);
           return res.status(500).json({ error: "Update failed" });
         }
   
-        // ลบ elements เก่าก่อน
-        db.execute("DELETE FROM template_elements WHERE template_id = ?", [templateId], (err) => {
-          if (err) {
-            console.error("❌ Delete old elements error:", err);
-            return res.status(500).json({ error: "Delete elements failed" });
+        db.execute(
+          "DELETE FROM template_elements WHERE template_id = ?",
+          [templateId],
+          (err) => {
+            if (err) {
+              console.error("❌ Delete old elements error:", err);
+              return res.status(500).json({ error: "Delete elements failed" });
+            }
+  
+            const insertTasks = elements.map((el) => {
+              return new Promise((resolve, reject) => {
+                db.execute(
+                  `INSERT INTO template_elements (template_id, type, text, src, x, y, width, height, fontSize)
+                   VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                  [
+                    templateId,
+                    el.type,
+                    el.text || null,
+                    el.src || null,
+                    el.x,
+                    el.y,
+                    el.width,
+                    el.height,
+                    el.fontSize || null,
+                  ],
+                  (err) => {
+                    if (err) return reject(err);
+                    resolve();
+                  }
+                );
+              });
+            });
+  
+            Promise.all(insertTasks)
+              .then(() => res.json({ success: true }))
+              .catch((err) => {
+                console.error("❌ Insert updated elements error:", err);
+                res.status(500).json({ error: "Insert elements failed" });
+              });
           }
-  
-          const insertTasks = elements.map((el) => {
-            return new Promise((resolve, reject) => {
-              db.execute(
-                `INSERT INTO template_elements (template_id, type, text, src, x, y, width, height, fontSize)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-                [
-                  templateId,
-                  el.type,
-                  el.text || null,
-                  el.src || null,
-                  el.x,
-                  el.y,
-                  el.width,
-                  el.height,
-                  el.fontSize || null,
-                ],
-                (err) => {
-                  if (err) return reject(err);
-                  resolve();
-                }
-              );
-            });
-          });
-  
-          Promise.all(insertTasks)
-            .then(() => res.json({ success: true }))
-            .catch((err) => {
-              console.error("❌ Insert updated elements error:", err);
-              res.status(500).json({ error: "Insert elements failed" });
-            });
-        });
+        );
       }
     );
   });
