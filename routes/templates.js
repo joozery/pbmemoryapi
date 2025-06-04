@@ -1,55 +1,51 @@
-// 📁 routes/templates.js
 const express = require("express");
 const router = express.Router();
-const db = require("../db");
+const db = require("../config/db");
 
 // POST /api/templates
 router.post("/", async (req, res) => {
   const { name, background, frame, textbox, elements } = req.body;
-
-  if (!name || !Array.isArray(elements)) {
-    return res.status(400).json({ error: "Missing required fields." });
-  }
-
-  const conn = await db.getConnection();
   try {
-    await conn.beginTransaction();
-
-    // Insert into templates
-    const [templateResult] = await conn.query(
+    const [templateResult] = await db.execute(
       "INSERT INTO templates (name, background, frame, textbox) VALUES (?, ?, ?, ?)",
       [name, background, frame, textbox]
     );
+
     const templateId = templateResult.insertId;
 
-    // Insert elements
     for (const el of elements) {
-      const { type, text, src, x, y, width, height, fontSize } = el;
-      await conn.query(
+      await db.execute(
         `INSERT INTO template_elements (template_id, type, text, src, x, y, width, height, fontSize)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           templateId,
-          type,
-          type === "text" ? text : null,
-          type === "image" ? src : null,
-          x,
-          y,
-          width,
-          height,
-          fontSize || null,
+          el.type,
+          el.text || null,
+          el.src || null,
+          el.x,
+          el.y,
+          el.width,
+          el.height,
+          el.fontSize || null,
         ]
       );
     }
 
-    await conn.commit();
-    res.json({ success: true, templateId });
+    res.status(201).json({ success: true, templateId });
   } catch (err) {
-    await conn.rollback();
-    console.error("❌ Failed to save template:", err);
-    res.status(500).json({ error: "Failed to save template." });
-  } finally {
-    conn.release();
+    console.error("❌ Save template error:", err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+});
+
+// GET /api/templates
+router.get("/", async (req, res) => {
+  try {
+    const [templates] = await db.execute("SELECT * FROM templates ORDER BY created_at DESC");
+    res.json(templates);
+  } catch (err) {
+    console.error("❌ Get templates error:", err);
+    res.status(500).json({ error: "Internal server error" });
   }
 });
 
