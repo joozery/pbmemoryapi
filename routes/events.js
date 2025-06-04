@@ -243,6 +243,28 @@ if (!coverImageUrl) {
       res.status(500).json({ error: 'Internal Server Error' });
     }
   });
+
+  // POST /api/wishes
+router.post('/wishes', upload.single('image'), async (req, res) => {
+    const { name, message, side, eventId } = req.body;
+    let imageUrl = null;
+  
+    if (req.file) {
+      const result = await new Promise((resolve, reject) => {
+        cloudinary.uploader.upload_stream({ folder: 'wish_images' }, (error, result) => {
+          if (error) return reject(error);
+          resolve(result);
+        }).end(req.file.buffer);
+      });
+      imageUrl = result.secure_url;
+    }
+  
+    const sql = `INSERT INTO wishes (event_id, name, message, side, image_url) VALUES (?, ?, ?, ?, ?)`;
+    db.query(sql, [eventId, name, message, side, imageUrl], (err, result) => {
+      if (err) return res.status(500).json({ error: 'DB error' });
+      res.status(201).json({ success: true });
+    });
+  });
   
   
   // ✅ export router หลังจากประกาศ route ทั้งหมด
