@@ -230,12 +230,11 @@ router.get("/:id", (req, res) => {
     });
   });
 
-
-  // GET /api/templates/event/:id
-router.get('/templates/event/:id', (req, res) => {
+  // GET /api/templates/event/:id - ดึง templates ที่เลือกไว้สำหรับ event นั้น
+router.get('/event/:id', (req, res) => {
     const eventId = req.params.id;
     const sql = `
-      SELECT t.*
+      SELECT et.template_id, t.name, t.id
       FROM event_templates et
       JOIN templates t ON et.template_id = t.id
       WHERE et.event_id = ?
@@ -248,5 +247,7 @@ router.get('/templates/event/:id', (req, res) => {
       res.json(results);
     });
   });
+
+
 
 module.exports = router;
