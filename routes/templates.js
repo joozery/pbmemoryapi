@@ -248,6 +248,22 @@ router.get('/event/:id', (req, res) => {
     });
   });
 
+  router.get("/template-assets", (req, res) => {
+    const sql = `SELECT id, type, filename, url FROM card_assets ORDER BY uploaded_at DESC`;
+  
+    db.query(sql, (err, results) => {
+      if (err) {
+        console.error("❌ Failed to fetch card_assets:", err);
+        return res.status(500).json({ error: "Server error" });
+      }
+  
+      const backgrounds = results.filter((item) => item.type === "background");
+      const frames = results.filter((item) => item.type === "frame");
+      const textboxes = results.filter((item) => item.type === "textbox");
+  
+      res.json({ backgrounds, frames, textboxes });
+    });
+  });
 
 
 module.exports = router;
