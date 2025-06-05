@@ -133,7 +133,7 @@ router.get('/', (req, res) => {
     });
   });
 
-  // ✅ GET /api/events/:id (with templateIds)
+// ✅ GET /api/events/:id
 router.get('/:id', (req, res) => {
   const sqlEvent = 'SELECT * FROM events WHERE id = ?';
   const sqlTemplates = 'SELECT template_id FROM event_templates WHERE event_id = ?';
@@ -148,10 +148,10 @@ router.get('/:id', (req, res) => {
     db.query(sqlTemplates, [req.params.id], (err2, templateRows) => {
       if (err2) {
         console.error('❌ Fetch templates error:', err2);
-        return res.json(event); // fallback
+        return res.json(event); // ❌ แบบนี้ไม่มี templateIds
       }
 
-      event.templateIds = templateRows.map(r => r.template_id);
+      event.templateIds = templateRows.map(r => r.template_id); // ✅ ต้องเพิ่มตรงนี้
       res.json(event);
     });
   });
