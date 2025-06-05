@@ -230,4 +230,22 @@ router.get("/:id", (req, res) => {
     });
   });
 
+  // GET /api/templates/event/:id - ดึง templates ที่เลือกไว้สำหรับ event นั้น
+router.get('/event/:id', (req, res) => {
+    const eventId = req.params.id;
+    const sql = `
+      SELECT et.template_id, t.name, t.id
+      FROM event_templates et
+      JOIN templates t ON et.template_id = t.id
+      WHERE et.event_id = ?
+    `;
+    db.query(sql, [eventId], (err, results) => {
+      if (err) {
+        console.error("❌ Load templates by event failed:", err);
+        return res.status(500).json({ error: "Server error" });
+      }
+      res.json(results);
+    });
+  });
+
 module.exports = router;
