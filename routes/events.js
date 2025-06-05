@@ -339,6 +339,18 @@ router.get('/events/:id/templates', (req, res) => {
     res.json(results);
   });
 });
+
+// ✅ GET /api/templates - ดึงเทมเพลตทั้งหมด
+router.get('/templates', (req, res) => {
+  const sql = `SELECT id, name FROM templates ORDER BY id DESC`;
+  db.query(sql, (err, results) => {
+    if (err) {
+      console.error('❌ Cannot fetch templates:', err);
+      return res.status(500).json({ error: 'Database error' });
+    }
+    res.json(results); // 👈 ส่งกลับทั้งหมดให้ frontend
+  });
+});
   
   
   // ✅ export router หลังจากประกาศ route ทั้งหมด
