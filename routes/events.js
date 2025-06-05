@@ -36,6 +36,7 @@ router.post('/', upload.single('cover'), async (req, res) => {
     } = req.body;
 
     let coverImageUrl = null;
+    const templateIds = JSON.parse(req.body.templateIds || '[]');
 
     // ✅ อัปโหลดภาพหน้าปกขึ้น Cloudinary
     if (req.file) {
@@ -49,41 +50,36 @@ router.post('/', upload.single('cover'), async (req, res) => {
         );
         stream.end(req.file.buffer);
       });
-
       coverImageUrl = result.secure_url;
     }
 
-    // ✅ บันทึกลง MySQL
+    // ✅ Insert into events
     const sql = `
-  INSERT INTO events (
-    title, event_date, cover_image,
-    show_wish_button, wish_button_text, wish_button_bg, wish_button_text_color,
-    show_slip_button, slip_button_text, slip_button_bg, slip_button_text_color,
-    show_view_wishes_button, view_wishes_button_text, view_wishes_button_bg, view_wishes_button_text_color,
-    groom_label, bride_label, groom_icon, bride_icon
-  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-`;
+      INSERT INTO events (
+        title, event_date, cover_image,
+        show_wish_button, wish_button_text, wish_button_bg, wish_button_text_color,
+        show_slip_button, slip_button_text, slip_button_bg, slip_button_text_color,
+        show_view_wishes_button, view_wishes_button_text, view_wishes_button_bg, view_wishes_button_text_color,
+        groom_label, bride_label, groom_icon, bride_icon
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `;
 
     const values = [
       title,
       eventDate,
       coverImageUrl,
-
       showWishButton === 'true',
       wishButtonText,
       wishButtonBg,
       wishButtonTextColor,
-
       showSlipButton === 'true',
       slipButtonText,
       slipButtonBg,
       slipButtonTextColor,
-
       showViewWishesButton === 'true',
       viewWishesButtonText,
       viewWishesButtonBg,
       viewWishesButtonTextColor,
-      
       groomLabel,
       brideLabel,
       groomIcon,
@@ -96,7 +92,26 @@ router.post('/', upload.single('cover'), async (req, res) => {
         return res.status(500).json({ error: 'Database error' });
       }
 
-      res.status(201).json({ success: true, id: result.insertId });
+      const eventId = result.insertId;
+
+      // ✅ Insert templates ที่ลิงก์กับ event นี้
+      if (templateIds.length > 0) {
+        const templateSql = `
+          INSERT INTO event_templates (event_id, template_id)
+          VALUES ${templateIds.map(() => '(?, ?)').join(', ')}
+        `;
+        const templateValues = templateIds.flatMap(id => [eventId, id]);
+
+        db.query(templateSql, templateValues, (err2) => {
+          if (err2) {
+            console.error("❌ Insert event_templates error:", err2);
+            // ไม่ return error เพราะ event หลัก insert สำเร็จแล้ว
+          }
+          res.status(201).json({ success: true, id: eventId });
+        });
+      } else {
+        res.status(201).json({ success: true, id: eventId });
+      }
     });
   } catch (error) {
     console.error('❌ Upload or insert error:', error);
@@ -118,16 +133,29 @@ router.get('/', (req, res) => {
     });
   });
 
-  // ✅ GET /api/events/:id
+  // ✅ GET /api/events/:id (with templateIds)
 router.get('/:id', (req, res) => {
-    const sql = 'SELECT * FROM events WHERE id = ?';
-    db.query(sql, [req.params.id], (err, results) => {
-      if (err || results.length === 0) {
-        return res.status(404).json({ error: 'Event not found' });
+  const sqlEvent = 'SELECT * FROM events WHERE id = ?';
+  const sqlTemplates = 'SELECT template_id FROM event_templates WHERE event_id = ?';
+
+  db.query(sqlEvent, [req.params.id], (err, results) => {
+    if (err || results.length === 0) {
+      return res.status(404).json({ error: 'Event not found' });
+    }
+
+    const event = results[0];
+
+    db.query(sqlTemplates, [req.params.id], (err2, templateRows) => {
+      if (err2) {
+        console.error('❌ Fetch templates error:', err2);
+        return res.json(event); // fallback
       }
-      res.json(results[0]);
+
+      event.templateIds = templateRows.map(r => r.template_id);
+      res.json(event);
     });
   });
+});
 
   // ✅ DELETE /api/events/:id - ลบงาน
 router.delete('/:id', (req, res) => {
@@ -143,106 +171,134 @@ router.delete('/:id', (req, res) => {
 
   // ✅ PUT /api/events/:id - แก้ไขงาน
 router.put('/:id', upload.single('cover'), async (req, res) => {
-    try {
-      const {
-        title,
-        eventDate,
-        showWishButton,
-        wishButtonText,
-        wishButtonBg,
-        wishButtonTextColor,
-  
-        showSlipButton,
-        slipButtonText,
-        slipButtonBg,
-        slipButtonTextColor,
-  
-        showViewWishesButton,
-        viewWishesButtonText,
-        viewWishesButtonBg,
-        viewWishesButtonTextColor,
+  try {
+    const {
+      title,
+      eventDate,
+      showWishButton,
+      wishButtonText,
+      wishButtonBg,
+      wishButtonTextColor,
 
-        groomLabel,
-        brideLabel,
-        groomIcon,
-        brideIcon,
-      } = req.body;
-  
-      let coverImageUrl = req.body.cover_image || null;
+      showSlipButton,
+      slipButtonText,
+      slipButtonBg,
+      slipButtonTextColor,
 
-// ✅ ถ้ามีไฟล์ใหม่ ให้อัปโหลดขึ้น Cloudinary
-if (req.file) {
-  const result = await new Promise((resolve, reject) => {
-    const stream = cloudinary.uploader.upload_stream(
-      { folder: 'event_covers' },
-      (error, result) => {
-        if (error) return reject(error);
-        resolve(result);
-      }
-    );
-    stream.end(req.file.buffer);
-  });
-  coverImageUrl = result.secure_url;
-}
+      showViewWishesButton,
+      viewWishesButtonText,
+      viewWishesButtonBg,
+      viewWishesButtonTextColor,
 
-// ✅ ถ้าไม่มีทั้ง req.file และ coverImageUrl → ดึงจาก DB เดิม
-if (!coverImageUrl) {
-  const [rows] = await new Promise((resolve, reject) => {
-    db.query("SELECT cover_image FROM events WHERE id = ?", [req.params.id], (err, result) => {
-      if (err) return reject(err);
-      resolve([result]);
-    });
-  });
-  if (rows && rows.length > 0) {
-    coverImageUrl = rows[0].cover_image;
-  }
-}
-      const sql = `
-        UPDATE events SET
-          title = ?, event_date = ?, cover_image = ?,
-          show_wish_button = ?, wish_button_text = ?, wish_button_bg = ?, wish_button_text_color = ?,
-          show_slip_button = ?, slip_button_text = ?, slip_button_bg = ?, slip_button_text_color = ?,
-          show_view_wishes_button = ?, view_wishes_button_text = ?, view_wishes_button_bg = ?, view_wishes_button_text_color = ?,
-          groom_label = ?, bride_label = ?, groom_icon = ?, bride_icon = ?
-        WHERE id = ?
-      `;
-  
-      const values = [
-        title,
-        eventDate,
-        coverImageUrl,
-        showWishButton === 'true',
-        wishButtonText,
-        wishButtonBg,
-        wishButtonTextColor,
-        showSlipButton === 'true',
-        slipButtonText,
-        slipButtonBg,
-        slipButtonTextColor,
-        showViewWishesButton === 'true',
-        viewWishesButtonText,
-        viewWishesButtonBg,
-        viewWishesButtonTextColor,
-        groomLabel,
-        brideLabel,
-        groomIcon,
-        brideIcon,
-        req.params.id,
-      ];
-  
-      db.query(sql, values, (err, result) => {
-        if (err) {
-          console.error('❌ MySQL update error:', err);
-          return res.status(500).json({ error: 'Database error' });
-        }
-  
-        res.json({ success: true });
+      groomLabel,
+      brideLabel,
+      groomIcon,
+      brideIcon,
+    } = req.body;
+
+    let coverImageUrl = req.body.cover_image || null;
+    const templateIds = JSON.parse(req.body.templateIds || '[]');
+
+    // ✅ ถ้ามีไฟล์ใหม่ ให้อัปโหลดขึ้น Cloudinary
+    if (req.file) {
+      const result = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: 'event_covers' },
+          (error, result) => {
+            if (error) return reject(error);
+            resolve(result);
+          }
+        );
+        stream.end(req.file.buffer);
       });
-    } catch (error) {
-      console.error('❌ Update event error:', error);
-      res.status(500).json({ error: 'Internal Server Error' });
+      coverImageUrl = result.secure_url;
     }
-  });
+
+    // ✅ ถ้าไม่มีทั้ง req.file และ coverImageUrl → ดึงจาก DB เดิม
+    if (!coverImageUrl) {
+      const [rows] = await new Promise((resolve, reject) => {
+        db.query("SELECT cover_image FROM events WHERE id = ?", [req.params.id], (err, result) => {
+          if (err) return reject(err);
+          resolve([result]);
+        });
+      });
+      if (rows && rows.length > 0) {
+        coverImageUrl = rows[0].cover_image;
+      }
+    }
+
+    // ✅ อัปเดตข้อมูล event
+    const sql = `
+      UPDATE events SET
+        title = ?, event_date = ?, cover_image = ?,
+        show_wish_button = ?, wish_button_text = ?, wish_button_bg = ?, wish_button_text_color = ?,
+        show_slip_button = ?, slip_button_text = ?, slip_button_bg = ?, slip_button_text_color = ?,
+        show_view_wishes_button = ?, view_wishes_button_text = ?, view_wishes_button_bg = ?, view_wishes_button_text_color = ?,
+        groom_label = ?, bride_label = ?, groom_icon = ?, bride_icon = ?
+      WHERE id = ?
+    `;
+
+    const values = [
+      title,
+      eventDate,
+      coverImageUrl,
+      showWishButton === 'true',
+      wishButtonText,
+      wishButtonBg,
+      wishButtonTextColor,
+      showSlipButton === 'true',
+      slipButtonText,
+      slipButtonBg,
+      slipButtonTextColor,
+      showViewWishesButton === 'true',
+      viewWishesButtonText,
+      viewWishesButtonBg,
+      viewWishesButtonTextColor,
+      groomLabel,
+      brideLabel,
+      groomIcon,
+      brideIcon,
+      req.params.id,
+    ];
+
+    db.query(sql, values, (err, result) => {
+      if (err) {
+        console.error('❌ MySQL update error:', err);
+        return res.status(500).json({ error: 'Database error' });
+      }
+
+      const eventId = req.params.id;
+
+      // ✅ ลบ template เดิม และเพิ่มใหม่
+      db.query("DELETE FROM event_templates WHERE event_id = ?", [eventId], (delErr) => {
+        if (delErr) {
+          console.error("❌ Failed to delete old templates:", delErr);
+          return res.json({ success: true }); // ไม่หยุด flow
+        }
+
+        if (templateIds.length > 0) {
+          const insertSql = `
+            INSERT INTO event_templates (event_id, template_id)
+            VALUES ${templateIds.map(() => '(?, ?)').join(', ')}
+          `;
+          const insertValues = templateIds.flatMap(id => [eventId, id]);
+
+          db.query(insertSql, insertValues, (insertErr) => {
+            if (insertErr) {
+              console.error("❌ Failed to insert new templates:", insertErr);
+            }
+            res.json({ success: true });
+          });
+        } else {
+          res.json({ success: true });
+        }
+      });
+    });
+  } catch (error) {
+    console.error('❌ Update event error:', error);
+    res.status(500).json({ error: 'Internal Server Error' });
+  }
+});
 
   // POST /api/wishes
 router.post('/wishes', upload.single('image'), async (req, res) => {
