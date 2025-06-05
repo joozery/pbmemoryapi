@@ -322,11 +322,11 @@ router.post('/wishes', upload.single('image'), async (req, res) => {
     });
   });
 
-  // GET /api/events/:id/templates
+// GET /api/events/:id/templates
 router.get('/events/:id/templates', (req, res) => {
   const eventId = req.params.id;
   const sql = `
-    SELECT t.*
+    SELECT et.template_id, t.name, t.id
     FROM event_templates et
     JOIN templates t ON et.template_id = t.id
     WHERE et.event_id = ?
