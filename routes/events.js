@@ -321,6 +321,24 @@ router.post('/wishes', upload.single('image'), async (req, res) => {
       res.status(201).json({ success: true });
     });
   });
+
+  // GET /api/events/:id/templates
+router.get('/events/:id/templates', (req, res) => {
+  const eventId = req.params.id;
+  const sql = `
+    SELECT t.*
+    FROM event_templates et
+    JOIN templates t ON et.template_id = t.id
+    WHERE et.event_id = ?
+  `;
+  db.query(sql, [eventId], (err, results) => {
+    if (err) {
+      console.error("❌ Load templates by event failed:", err);
+      return res.status(500).json({ error: "Server error" });
+    }
+    res.json(results);
+  });
+});
   
   
   // ✅ export router หลังจากประกาศ route ทั้งหมด
