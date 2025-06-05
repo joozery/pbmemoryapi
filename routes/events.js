@@ -326,7 +326,7 @@ router.post('/wishes', upload.single('image'), async (req, res) => {
 router.get('/events/:id/templates', (req, res) => {
   const eventId = req.params.id;
   const sql = `
-    SELECT et.template_id, t.name, t.id
+    SELECT t.*
     FROM event_templates et
     JOIN templates t ON et.template_id = t.id
     WHERE et.event_id = ?
