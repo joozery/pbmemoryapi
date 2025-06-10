@@ -2,38 +2,61 @@ const express = require("express");
 const router = express.Router();
 const db = require("../db/db");
 const multer = require("multer");
+const cloudinary = require("cloudinary").v2;
+
+// 🔧 ตั้งค่า Cloudinary
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+});
 
 // ✅ ตั้งค่า multer
-const storage = multer.memoryStorage(); 
+const storage = multer.memoryStorage();
 const upload = multer({ storage });
 
 // ✅ POST /api/wishes
-router.post("/", upload.single("image"), (req, res) => {
+router.post("/", upload.single("image"), async (req, res) => {
   const { name, message, side, agreement, eventId } = req.body;
 
   if (!name || !message || !side || !eventId) {
     return res.status(400).json({ error: "Missing required fields" });
   }
 
-  const imageBuffer = req.file ? req.file.buffer.toString("base64") : null;
+  let imageUrl = null;
 
-  const sql = `
-    INSERT INTO wishes (name, message, side, image, agreement, event_id)
-    VALUES (?, ?, ?, ?, ?, ?)
-  `;
-
-  db.execute(
-    sql,
-    [name, message, side, imageBuffer, agreement == "true" || agreement === true, eventId],
-    (err, result) => {
-      if (err) {
-        console.error("❌ Insert wish error:", err);
-        return res.status(500).json({ error: "Database error" });
-      }
-
-      res.status(201).json({ success: true, wishId: result.insertId });
+  try {
+    // ✅ อัปโหลดรูปไปยัง Cloudinary ถ้ามี
+    if (req.file) {
+      const base64Image = `data:${req.file.mimetype};base64,${req.file.buffer.toString("base64")}`;
+      const result = await cloudinary.uploader.upload(base64Image, {
+        folder: `wishes/${eventId}`,
+        public_id: `wish_${Date.now()}`,
+      });
+      imageUrl = result.secure_url;
     }
-  );
+
+    // ✅ บันทึกลง MySQL
+    const sql = `
+      INSERT INTO wishes (name, message, side, image, agreement, event_id)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `;
+    db.execute(
+      sql,
+      [name, message, side, imageUrl, agreement == "true" || agreement === true, eventId],
+      (err, result) => {
+        if (err) {
+          console.error("❌ Insert wish error:", err);
+          return res.status(500).json({ error: "Database error" });
+        }
+
+        res.status(201).json({ success: true, wishId: result.insertId });
+      }
+    );
+  } catch (error) {
+    console.error("❌ Upload image to Cloudinary failed:", error);
+    res.status(500).json({ error: "Image upload failed" });
+  }
 });
 
 module.exports = router;
