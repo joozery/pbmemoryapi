@@ -234,7 +234,7 @@ router.get("/:id", (req, res) => {
 router.get('/event/:id', (req, res) => {
     const eventId = req.params.id;
     const sql = `
-      SELECT et.template_id, t.name, t.id
+      SELECT et.template_id, t.name, t.id , t.background , t.frame , t.textbox , t.frame_x , t.frame_y , t.frame_width , t.frame_height , t.textbox_x , t.textbox_y , t.textbox_width , t.textbox_height , t.textbox_rotate
       FROM event_templates et
       JOIN templates t ON et.template_id = t.id
       WHERE et.event_id = ?
