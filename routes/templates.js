@@ -88,16 +88,56 @@ router.post("/", (req, res) => {
   });
 
 // GET /api/templates
+// router.get("/", (req, res) => {
+//   db.execute("SELECT * FROM templates ORDER BY created_at DESC", (err, results) => {
+//     if (err) {
+//       console.error("❌ Get templates error:", err);
+//       return res.status(500).json({ error: "Internal server error" });
+//     }
+
+//     res.json(results);
+//   });
+// });
+// GET /api/templates
 router.get("/", (req, res) => {
-  db.execute("SELECT * FROM templates ORDER BY created_at DESC", (err, results) => {
+  db.execute("SELECT * FROM templates ORDER BY created_at DESC", async (err, templates) => {
     if (err) {
       console.error("❌ Get templates error:", err);
       return res.status(500).json({ error: "Internal server error" });
     }
 
-    res.json(results);
+    if (!templates.length) {
+      return res.json([]);
+    }
+
+    try {
+      // ดึง elements ของทุก template
+      const [elementResults] = await new Promise((resolve, reject) => {
+        db.query("SELECT * FROM template_elements", (err, results) => {
+          if (err) return reject(err);
+          resolve([results]);
+        });
+      });
+
+      // map element ใส่แต่ละ template
+      const templatesWithElements = templates.map((tpl) => {
+        const elements = elementResults.filter(el => el.template_id === tpl.id);
+        return {
+          ...tpl,
+          elements
+        };
+      });
+
+      res.json(templatesWithElements);
+
+    } catch (e) {
+      console.error("❌ Get template elements error:", e);
+      res.status(500).json({ error: "Element fetch error" });
+    }
   });
 });
+
+
 
 // GET /api/templates/:id - ดึง template พร้อม elements
 router.get("/:id", (req, res) => {
