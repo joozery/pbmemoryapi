@@ -38,7 +38,7 @@ router.post("/", upload.single("image"), async (req, res) => {
 
     // ✅ บันทึกลง MySQL
     const sql = `
-      INSERT INTO wishes (name, message, side, image, agreement, event_id)
+      INSERT INTO wishes2 (name, message, side, image, agreement, event_id)
       VALUES (?, ?, ?, ?, ?, ?)
     `;
     db.execute(
