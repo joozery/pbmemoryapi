@@ -28,13 +28,27 @@ router.post("/", upload.single("image"), async (req, res) => {
   try {
     // ✅ อัปโหลดรูปไปยัง Cloudinary ถ้ามี
     if (req.file) {
-      const base64Image = `data:${req.file.mimetype};base64,${req.file.buffer.toString("base64")}`;
+      const base64Image = `data:${
+        req.file.mimetype
+      };base64,${req.file.buffer.toString("base64")}`;
       const result = await cloudinary.uploader.upload(base64Image, {
         folder: `wishes/${eventId}`,
         public_id: `wish_${Date.now()}`,
       });
       imageUrl = result.secure_url;
     }
+
+    const isAgreement = (() => {
+      if (typeof agreement === "boolean") return agreement;
+      if (typeof agreement === "string") {
+        const val = agreement.toLowerCase().trim();
+        return val === "true" || val === "1";
+      }
+      if (typeof agreement === "number") {
+        return agreement === 1;
+      }
+      return false;
+    })();
 
     // ✅ บันทึกลง MySQL
     const sql = `
@@ -43,7 +57,7 @@ router.post("/", upload.single("image"), async (req, res) => {
     `;
     db.execute(
       sql,
-      [name, message, side, imageUrl, agreement == "true" || agreement === true, eventId],
+      [name, message, side, imageUrl, isAgreement ? 1 : 0, eventId],
       (err, result) => {
         if (err) {
           console.error("❌ Insert wish error:", err);
