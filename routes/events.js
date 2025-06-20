@@ -6,13 +6,15 @@ const cloudinary = require("../db/cloudinary");
 
 // ตั้งค่าการอัปโหลดภาพ
 const storage = multer.memoryStorage();
-const upload = multer({ storage }).fields([
+const uploadFields = multer({ storage }).fields([
   { name: "cover", maxCount: 1 },
   { name: "cover2", maxCount: 1 },
 ]);
+const uploadSingle = multer({ storage }).single("image");
+
 
 // ✅ POST /api/events - สร้างงานใหม่
-router.post("/", upload, async (req, res) => {
+router.post("/", uploadFields, async (req, res) => {
   try {
     const {
       title,
@@ -192,7 +194,7 @@ router.delete("/:id", (req, res) => {
 });
 
 // ✅ PUT /api/events/:id - แก้ไขงาน
-router.put("/:id", upload, async (req, res) => {
+router.put("/:id", uploadFields, async (req, res) => {
   try {
     const {
       title,
@@ -368,7 +370,7 @@ router.put("/:id", upload, async (req, res) => {
 });
 
 // POST /api/wishes
-router.post("/wishes", upload.single("image"), async (req, res) => {
+router.post("/wishes", uploadSingle, async (req, res) => {
   const { name, message, side, eventId } = req.body;
   let imageUrl = null;
 
