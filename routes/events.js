@@ -38,6 +38,8 @@ router.post("/", uploadFields, async (req, res) => {
       brideLabel,
       groomIcon,
       brideIcon,
+      promptpay_groom, // เพิ่ม
+      promptpay_bride, // เพิ่ม
     } = req.body;
 
     let coverImageUrl = null;
@@ -81,9 +83,10 @@ router.post("/", uploadFields, async (req, res) => {
         show_wish_button, wish_button_text, wish_button_bg, wish_button_text_color,
         show_slip_button, slip_button_text, slip_button_bg, slip_button_text_color,
         show_view_wishes_button, view_wishes_button_text, view_wishes_button_bg, view_wishes_button_text_color,
-        groom_label, bride_label, groom_icon, groom_icon_image, bride_icon_image, cover_image2
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `;
+        groom_label, bride_label, groom_icon, groom_icon_image, bride_icon_image, cover_image2,
+        promptpay_groom , promptpay_bride 
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `;
 
     const values = [
       title,
@@ -106,6 +109,8 @@ router.post("/", uploadFields, async (req, res) => {
       groomIcon,
       req.body.groom_icon_image || null,
       req.body.bride_icon_image || null,
+      promptpay_groom || null, // เพิ่ม
+      promptpay_bride || null, // เพิ่ม
       coverImage2Url,
     ];
 
@@ -296,7 +301,8 @@ router.put("/:id", uploadFields, async (req, res) => {
         show_wish_button = ?, wish_button_text = ?, wish_button_bg = ?, wish_button_text_color = ?,
         show_slip_button = ?, slip_button_text = ?, slip_button_bg = ?, slip_button_text_color = ?,
         show_view_wishes_button = ?, view_wishes_button_text = ?, view_wishes_button_bg = ?, view_wishes_button_text_color = ?,
-        groom_label = ?, bride_label = ?, groom_icon = ?, bride_icon = ? , groom_icon_image = ?, bride_icon_image = ?, cover_image2 = ?
+        groom_label = ?, bride_label = ?, groom_icon = ?, bride_icon = ? , groom_icon_image = ?, bride_icon_image = ?, cover_image2 = ?,
+        promptpay_groom = ?, promptpay_bride = ?
       WHERE id = ?
     `;
 
@@ -323,6 +329,8 @@ router.put("/:id", uploadFields, async (req, res) => {
       req.body.groom_icon_image || null,
       req.body.bride_icon_image || null,
       coverImage2Url,
+      promptpay_groom || null, // เพิ่ม
+      promptpay_bride || null, // เพิ่ม
       req.params.id,
     ];
 
