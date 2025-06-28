@@ -9,9 +9,10 @@ const storage = multer.memoryStorage();
 const uploadFields = multer({ storage }).fields([
   { name: "cover", maxCount: 1 },
   { name: "cover2", maxCount: 1 },
+  { name: "groom_icon_image", maxCount: 1 }, // เพิ่ม
+  { name: "bride_icon_image", maxCount: 1 }, // เพิ่ม
 ]);
 const uploadSingle = multer({ storage }).single("image");
-
 
 // ✅ POST /api/events - สร้างงานใหม่
 router.post("/", uploadFields, async (req, res) => {
@@ -45,6 +46,47 @@ router.post("/", uploadFields, async (req, res) => {
     let coverImageUrl = null;
     let coverImage2Url = null; // ✅ เพิ่มตรงนี้
     const templateIds = JSON.parse(req.body.templateIds || "[]");
+
+    let groomIconImageUrl = req.body.groom_icon_image || null;
+    let brideIconImageUrl = req.body.bride_icon_image || null;
+
+    // groom_icon_image
+    if (
+      req.files &&
+      req.files.groom_icon_image &&
+      req.files.groom_icon_image[0]
+    ) {
+      const result = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "event_icons" },
+          (error, result) => {
+            if (error) return reject(error);
+            resolve(result);
+          }
+        );
+        stream.end(req.files.groom_icon_image[0].buffer);
+      });
+      groomIconImageUrl = result.secure_url;
+    }
+
+    // bride_icon_image
+    if (
+      req.files &&
+      req.files.bride_icon_image &&
+      req.files.bride_icon_image[0]
+    ) {
+      const result = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "event_icons" },
+          (error, result) => {
+            if (error) return reject(error);
+            resolve(result);
+          }
+        );
+        stream.end(req.files.bride_icon_image[0].buffer);
+      });
+      brideIconImageUrl = result.secure_url;
+    }
 
     // ✅ อัปโหลดภาพหน้าปกขึ้น Cloudinary
     if (req.files && req.files.cover && req.files.cover[0]) {
@@ -107,11 +149,11 @@ router.post("/", uploadFields, async (req, res) => {
       groomLabel,
       brideLabel,
       groomIcon,
-      req.body.groom_icon_image || null,
-      req.body.bride_icon_image || null,
-      promptpay_groom || null, // เพิ่ม
-      promptpay_bride || null, // เพิ่ม
+      groomIconImageUrl,
+      brideIconImageUrl,
       coverImage2Url,
+      promptpay_groom || null,
+      promptpay_bride || null,
     ];
 
     db.query(sql, values, (err, result) => {
@@ -230,6 +272,47 @@ router.put("/:id", uploadFields, async (req, res) => {
     let coverImageUrl = req.body.cover_image || null;
     const templateIds = JSON.parse(req.body.templateIds || "[]");
 
+    let groomIconImageUrl = req.body.groom_icon_image || null;
+    let brideIconImageUrl = req.body.bride_icon_image || null;
+
+    // groom_icon_image
+    if (
+      req.files &&
+      req.files.groom_icon_image &&
+      req.files.groom_icon_image[0]
+    ) {
+      const result = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "event_icons" },
+          (error, result) => {
+            if (error) return reject(error);
+            resolve(result);
+          }
+        );
+        stream.end(req.files.groom_icon_image[0].buffer);
+      });
+      groomIconImageUrl = result.secure_url;
+    }
+
+    // bride_icon_image
+    if (
+      req.files &&
+      req.files.bride_icon_image &&
+      req.files.bride_icon_image[0]
+    ) {
+      const result = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "event_icons" },
+          (error, result) => {
+            if (error) return reject(error);
+            resolve(result);
+          }
+        );
+        stream.end(req.files.bride_icon_image[0].buffer);
+      });
+      brideIconImageUrl = result.secure_url;
+    }
+
     // ✅ ถ้ามีไฟล์ใหม่ ให้อัปโหลดขึ้น Cloudinary
     if (req.files && req.files.cover && req.files.cover[0]) {
       const result = await new Promise((resolve, reject) => {
@@ -328,11 +411,11 @@ router.put("/:id", uploadFields, async (req, res) => {
       brideLabel,
       groomIcon,
       brideIcon,
-      req.body.groom_icon_image || null,
-      req.body.bride_icon_image || null,
+      groomIconImageUrl,
+      brideIconImageUrl,
       coverImage2Url,
-      promptpay_groom || null, // เพิ่ม
-      promptpay_bride || null, // เพิ่ม
+      promptpay_groom || null,
+      promptpay_bride || null,
       req.params.id,
     ];
 
