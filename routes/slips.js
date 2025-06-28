@@ -22,8 +22,6 @@ const storage = new CloudinaryStorage({
 });
 const upload = multer({ storage: storage });
 
-// สมมติใช้ MySQL
-const db = require('../db'); // ปรับ path ตามจริง
 
 // POST /api/slips/upload
 router.post('/upload', upload.single('slip'), async (req, res) => {
