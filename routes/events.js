@@ -223,6 +223,8 @@ router.put("/:id", uploadFields, async (req, res) => {
       brideLabel,
       groomIcon,
       brideIcon,
+      promptpay_groom, // ✅ เพิ่มตรงนี้
+      promptpay_bride, // ✅ เพิ่มตรงนี้
     } = req.body;
 
     let coverImageUrl = req.body.cover_image || null;
