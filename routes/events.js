@@ -126,8 +126,8 @@ router.post("/", uploadFields, async (req, res) => {
         show_slip_button, slip_button_text, slip_button_bg, slip_button_text_color,
         show_view_wishes_button, view_wishes_button_text, view_wishes_button_bg, view_wishes_button_text_color,
         groom_label, bride_label, groom_icon, groom_icon_image, bride_icon_image, cover_image2,
-        promptpay_groom , promptpay_bride 
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        promptpay_groom, promptpay_bride
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
     const values = [
