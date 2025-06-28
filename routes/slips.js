@@ -17,16 +17,18 @@ const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
     folder: 'slips',
-    allowed_formats: ['jpg', 'jpeg', 'png'],
+    allowedFormats: ['jpg', 'jpeg', 'png'], // ← F ตัวใหญ่
   },
 });
 const upload = multer({ storage: storage });
-
 
 // POST /api/slips/upload
 router.post('/upload', upload.single('slip'), async (req, res) => {
   try {
     const { name, side, amount, eventId } = req.body;
+    if (!req.file) {
+      return res.status(400).json({ error: 'No slip file uploaded' });
+    }
     const slipUrl = req.file.path;
 
     // บันทึกลงฐานข้อมูล
