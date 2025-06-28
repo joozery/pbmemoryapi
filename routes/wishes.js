@@ -16,26 +16,26 @@ const storage = multer.memoryStorage();
 const upload = multer({ storage });
 
 // ✅ POST /api/wishes
-router.post("/", upload.single("image"), async (req, res) => {
+router.post("/", upload.single("profile_image"), async (req, res) => {
   const { name, message, side, agreement, eventId } = req.body;
 
   if (!name || !message || !side || !eventId) {
     return res.status(400).json({ error: "Missing required fields" });
   }
 
-  let imageUrl = null;
+  let profileImageUrl = null;
 
   try {
-    // ✅ อัปโหลดรูปไปยัง Cloudinary ถ้ามี
+    // ✅ อัปโหลดรูปโปรไฟล์ไปยัง Cloudinary ถ้ามี
     if (req.file) {
       const base64Image = `data:${
         req.file.mimetype
       };base64,${req.file.buffer.toString("base64")}`;
       const result = await cloudinary.uploader.upload(base64Image, {
         folder: `wishes/${eventId}`,
-        public_id: `wish_${Date.now()}`,
+        public_id: `profile_${Date.now()}`,
       });
-      imageUrl = result.secure_url;
+      profileImageUrl = result.secure_url;
     }
 
     const isAgreement = (() => {
@@ -57,7 +57,7 @@ router.post("/", upload.single("image"), async (req, res) => {
     `;
     db.execute(
       sql,
-      [name, message, side, null, imageUrl, isAgreement ? 1 : 0, eventId],
+      [name, message, side, null, profileImageUrl, isAgreement ? 1 : 0, eventId],
       (err, result) => {
         if (err) {
           console.error("❌ Insert wish error:", err);
@@ -68,7 +68,7 @@ router.post("/", upload.single("image"), async (req, res) => {
       }
     );
   } catch (error) {
-    console.error("❌ Upload image to Cloudinary failed:", error);
+    console.error("❌ Upload profile image to Cloudinary failed:", error);
     res.status(500).json({ error: "Image upload failed" });
   }
 });
