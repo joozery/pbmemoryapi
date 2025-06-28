@@ -17,31 +17,30 @@ const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
   params: {
     folder: 'slips',
-    allowedFormats: ['jpg', 'jpeg', 'png'], // ← F ตัวใหญ่
+    allowedFormats: ['jpg', 'jpeg', 'png'], // F ตัวใหญ่
   },
 });
 const upload = multer({ storage: storage });
 
 // POST /api/slips/upload
-router.post('/upload', upload.single('slip'), async (req, res) => {
-  try {
-    const { name, side, amount, eventId } = req.body;
-    if (!req.file) {
-      return res.status(400).json({ error: 'No slip file uploaded' });
-    }
-    const slipUrl = req.file.path;
-
-    // บันทึกลงฐานข้อมูล
-    await db.query(
-      'INSERT INTO slips (event_id, name, side, amount, slip_url, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
-      [eventId, name, side, amount, slipUrl]
-    );
-
-    res.json({ success: true, slipUrl });
-  } catch (err) {
-    console.error('Upload slip error:', err);
-    res.status(500).json({ error: 'Upload failed' });
+router.post('/upload', upload.single('slip'), (req, res) => {
+  const { name, side, amount, eventId } = req.body;
+  if (!req.file) {
+    return res.status(400).json({ error: 'No slip file uploaded' });
   }
+  const slipUrl = req.file.path;
+
+  db.query(
+    'INSERT INTO slips (event_id, name, side, amount, slip_url, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
+    [eventId, name, side, amount, slipUrl],
+    (err, results) => {
+      if (err) {
+        console.error('Upload slip error:', err);
+        return res.status(500).json({ error: 'Upload failed' });
+      }
+      res.json({ success: true, slipUrl });
+    }
+  );
 });
 
 module.exports = router;
