@@ -73,4 +73,53 @@ router.post("/", upload.single("image"), async (req, res) => {
   }
 });
 
+// ✅ POST /api/wishes/image (สำหรับ snapshot jpeg)
+router.post("/image", upload.single("image"), async (req, res) => {
+  const { name, message, side, eventId } = req.body;
+  if (!name || !message || !side || !eventId) {
+    return res.status(400).json({ error: "Missing required fields" });
+  }
+  let imageUrl = null;
+  try {
+    if (req.file) {
+      // อัปโหลด jpeg ขึ้น Cloudinary
+      const result = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          {
+            folder: `wishes/${eventId}`,
+            format: "jpg",
+            resource_type: "image",
+            public_id: `wish_${Date.now()}`,
+          },
+          (error, result) => {
+            if (error) return reject(error);
+            resolve(result);
+          }
+        );
+        stream.end(req.file.buffer);
+      });
+      imageUrl = result.secure_url;
+    }
+    // บันทึกลง MySQL (wishes2)
+    const sql = `
+      INSERT INTO wishes2 (name, message, side, image, agreement, event_id)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `;
+    db.execute(
+      sql,
+      [name, message, side, imageUrl, 1, eventId], // agreement=1 (แสดงในสไลด์โชว์)
+      (err, result) => {
+        if (err) {
+          console.error("❌ Insert wish image error:", err);
+          return res.status(500).json({ error: "Database error" });
+        }
+        res.status(201).json({ success: true, wishId: result.insertId, imageUrl });
+      }
+    );
+  } catch (error) {
+    console.error("❌ Upload snapshot to Cloudinary failed:", error);
+    res.status(500).json({ error: "Image upload failed" });
+  }
+});
+
 module.exports = router;
