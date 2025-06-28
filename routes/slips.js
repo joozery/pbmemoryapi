@@ -2,6 +2,7 @@ const express = require('express');
 const router = express.Router();
 const multer = require('multer');
 const cloudinary = require('cloudinary').v2;
+const db = require("../db/db");
 const { CloudinaryStorage } = require('multer-storage-cloudinary');
 
 // ตั้งค่า Cloudinary
