@@ -34,12 +34,14 @@ const cardAssetRoutes = require('./routes/cardAssets'); // ✅ เพิ่ม�
 const eventRoutes = require('./routes/events');
 const templatesRouter = require("./routes/templates");
 const wishesRoutes = require("./routes/wishes"); // ← ถ้าไฟล์ไม่อยู่จริง หรือ export ไม่ถูกจะพัง
+const slipsRouter = require('./routes/slips');
 
 app.use('/api/admin', adminRoutes);
 app.use('/api/card-assets', cardAssetRoutes); // ✅ เพิ่มบรรทัดนี้
 app.use('/api/events', eventRoutes); // ✅
 app.use("/api/templates", templatesRouter);
 app.use("/api/wishes", wishesRoutes);
+app.use('/api/slips', slipsRouter);
 
 // Port
 const PORT = process.env.PORT || 5000;

@@ -1,0 +1,46 @@
+const express = require('express');
+const router = express.Router();
+const multer = require('multer');
+const cloudinary = require('cloudinary').v2;
+const { CloudinaryStorage } = require('multer-storage-cloudinary');
+
+// ตั้งค่า Cloudinary
+cloudinary.config({
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
+});
+
+// ตั้งค่า storage สำหรับ multer
+const storage = new CloudinaryStorage({
+  cloudinary: cloudinary,
+  params: {
+    folder: 'slips',
+    allowed_formats: ['jpg', 'jpeg', 'png'],
+  },
+});
+const upload = multer({ storage: storage });
+
+// สมมติใช้ MySQL
+const db = require('../db'); // ปรับ path ตามจริง
+
+// POST /api/slips/upload
+router.post('/upload', upload.single('slip'), async (req, res) => {
+  try {
+    const { name, side, amount, eventId } = req.body;
+    const slipUrl = req.file.path;
+
+    // บันทึกลงฐานข้อมูล
+    await db.query(
+      'INSERT INTO slips (event_id, name, side, amount, slip_url, created_at) VALUES (?, ?, ?, ?, ?, NOW())',
+      [eventId, name, side, amount, slipUrl]
+    );
+
+    res.json({ success: true, slipUrl });
+  } catch (err) {
+    console.error('Upload slip error:', err);
+    res.status(500).json({ error: 'Upload failed' });
+  }
+});
+
+module.exports = router;
