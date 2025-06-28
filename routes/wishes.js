@@ -50,14 +50,14 @@ router.post("/", upload.single("image"), async (req, res) => {
       return false;
     })();
 
-    // ✅ บันทึกลง MySQL
+    // ✅ บันทึกลง MySQL (profile_image)
     const sql = `
-      INSERT INTO wishes2 (name, message, side, image, agreement, event_id)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO wishes2 (name, message, side, image, profile_image, agreement, event_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
     `;
     db.execute(
       sql,
-      [name, message, side, imageUrl, isAgreement ? 1 : 0, eventId],
+      [name, message, side, null, imageUrl, isAgreement ? 1 : 0, eventId],
       (err, result) => {
         if (err) {
           console.error("❌ Insert wish error:", err);
@@ -100,14 +100,14 @@ router.post("/image", upload.single("image"), async (req, res) => {
       });
       imageUrl = result.secure_url;
     }
-    // บันทึกลง MySQL (wishes2)
+    // บันทึกลง MySQL (image)
     const sql = `
-      INSERT INTO wishes2 (name, message, side, image, agreement, event_id)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO wishes2 (name, message, side, image, profile_image, agreement, event_id)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
     `;
     db.execute(
       sql,
-      [name, message, side, imageUrl, 1, eventId], // agreement=1 (แสดงในสไลด์โชว์)
+      [name, message, side, imageUrl, null, 1, eventId],
       (err, result) => {
         if (err) {
           console.error("❌ Insert wish image error:", err);
