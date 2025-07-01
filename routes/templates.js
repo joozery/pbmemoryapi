@@ -141,6 +141,70 @@ router.get("/", (req, res) => {
   );
 });
 
+// GET /api/templates/event/:id - ดึง templates + elements ที่เลือกไว้สำหรับ event นั้น
+router.get("/event/:id", (req, res) => {
+  const eventId = req.params.id;
+
+  // 1️⃣ โหลด template ที่ใช้ใน event
+  const sqlTpl = `
+    SELECT 
+      et.template_id,
+      t.name,
+      t.id,
+      t.background,
+      t.frame,
+      t.textbox,
+      t.frame_x,
+      t.frame_y,
+      t.frame_width,
+      t.frame_height,
+      t.textbox_x,
+      t.textbox_y,
+      t.textbox_width,
+      t.textbox_height,
+      t.textbox_rotate
+    FROM event_templates et
+    JOIN templates t ON et.template_id = t.id
+    WHERE et.event_id = ?
+  `;
+
+  db.query(sqlTpl, [eventId], (err, templates) => {
+    if (err) {
+      console.error("❌ Load templates by event failed:", err);
+      return res.status(500).json({ error: "Server error" });
+    }
+
+    if (!templates.length) {
+      return res.json([]);
+    }
+
+    // 2️⃣ โหลด template elements ทั้งหมดที่เกี่ยวข้อง
+    const templateIds = templates.map(t => t.id);
+    const sqlEl = `
+      SELECT * FROM template_elements
+      WHERE template_id IN (?)
+    `;
+
+    db.query(sqlEl, [templateIds], (err, elements) => {
+      if (err) {
+        console.error("❌ Load template elements failed:", err);
+        return res.status(500).json({ error: "Server error" });
+      }
+
+      // 3️⃣ map elements ใส่ในแต่ละ template
+      const templatesWithElements = templates.map(tpl => {
+        const tplElements = elements.filter(el => el.template_id === tpl.id);
+        return {
+          ...tpl,
+          elements: tplElements
+        };
+      });
+
+      res.json(templatesWithElements);
+    });
+  });
+});
+
 // GET /api/templates/:id - ดึง template พร้อม elements
 router.get("/:id", (req, res) => {
   const templateId = req.params.id;
@@ -273,89 +337,6 @@ router.delete("/:id", (req, res) => {
     }
 
     return res.json({ success: true });
-  });
-});
-
-// GET /api/templates/event/:id - ดึง templates ที่เลือกไว้สำหรับ event นั้น
-// router.get("/event/:id", (req, res) => {
-//   const eventId = req.params.id;
-//   const sql = `
-//       SELECT et.template_id, t.name, t.id , t.background , t.frame , t.textbox , t.frame_x , t.frame_y , t.frame_width , t.frame_height , t.textbox_x , t.textbox_y , t.textbox_width , t.textbox_height , t.textbox_rotate
-//       FROM event_templates et
-//       JOIN templates t ON et.template_id = t.id
-//       WHERE et.event_id = ?
-//     `;
-//   db.query(sql, [eventId], (err, results) => {
-//     if (err) {
-//       console.error("❌ Load templates by event failed:", err);
-//       return res.status(500).json({ error: "Server error" });
-//     }
-//     res.json(results);
-//   });
-// });
-
-
-// GET /api/templates/event/:id - ดึง templates + elements ที่เลือกไว้สำหรับ event นั้น
-router.get("/event/:id", (req, res) => {
-  const eventId = req.params.id;
-
-  // 1️⃣ โหลด template ที่ใช้ใน event
-  const sqlTpl = `
-    SELECT 
-      et.template_id,
-      t.name,
-      t.id,
-      t.background,
-      t.frame,
-      t.textbox,
-      t.frame_x,
-      t.frame_y,
-      t.frame_width,
-      t.frame_height,
-      t.textbox_x,
-      t.textbox_y,
-      t.textbox_width,
-      t.textbox_height,
-      t.textbox_rotate
-    FROM event_templates et
-    JOIN templates t ON et.template_id = t.id
-    WHERE et.event_id = ?
-  `;
-
-  db.query(sqlTpl, [eventId], (err, templates) => {
-    if (err) {
-      console.error("❌ Load templates by event failed:", err);
-      return res.status(500).json({ error: "Server error" });
-    }
-
-    if (!templates.length) {
-      return res.json([]);
-    }
-
-    // 2️⃣ โหลด template elements ทั้งหมดที่เกี่ยวข้อง
-    const templateIds = templates.map(t => t.id);
-    const sqlEl = `
-      SELECT * FROM template_elements
-      WHERE template_id IN (?)
-    `;
-
-    db.query(sqlEl, [templateIds], (err, elements) => {
-      if (err) {
-        console.error("❌ Load template elements failed:", err);
-        return res.status(500).json({ error: "Server error" });
-      }
-
-      // 3️⃣ map elements ใส่ในแต่ละ template
-      const templatesWithElements = templates.map(tpl => {
-        const tplElements = elements.filter(el => el.template_id === tpl.id);
-        return {
-          ...tpl,
-          elements: tplElements
-        };
-      });
-
-      res.json(templatesWithElements);
-    });
   });
 });
 

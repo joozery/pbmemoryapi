@@ -16,6 +16,10 @@ REST API สำหรับระบบจัดการงานถ่าย�
 - **ปัญหา**: การจัดการ error ที่ไม่สมบูรณ์
 - **แก้ไข**: เพิ่ม error handling middleware และ graceful shutdown
 
+### 4. Express 5 Path-to-RegExp Issues
+- **ปัญหา**: Express 5.1.0 มีปัญหาความเข้ากันได้กับ path-to-regexp โดยเฉพาะ route patterns ที่ซับซ้อน
+- **แก้ไข**: Downgrade Express เป็น version 4.19.2 และปรับลำดับ routes ให้ specific routes มาก่อน generic routes
+
 ## การติดตั้งและใช้งาน 🚀
 
 ### 1. ติดตั้ง Dependencies
@@ -137,6 +141,8 @@ npm run dev
 3. ✅ ปรับปรุง error handling และ logging
 4. ✅ เพิ่ม graceful shutdown
 5. ✅ เพิ่มสคริปต์ debug และ environment check
+6. ✅ แก้ไข Express version จาก 5.1.0 เป็น 4.19.2 (แก้ปัญหา path-to-regexp)
+7. ✅ ปรับลำดับ routes เพื่อป้องกัน route conflicts
 
 ### สำหรับ Production (Heroku):
 - ตั้งค่า environment variables ใน Heroku Dashboard

@@ -189,6 +189,36 @@ router.post("/", uploadFields, async (req, res) => {
   }
 });
 
+// ✅ GET /api/templates - ดึงเทมเพลตทั้งหมด
+router.get("/templates", (req, res) => {
+  const sql = `SELECT id, name FROM templates ORDER BY id DESC`;
+  db.query(sql, (err, results) => {
+    if (err) {
+      console.error("❌ Cannot fetch templates:", err);
+      return res.status(500).json({ error: "Database error" });
+    }
+    res.json(results); // 👈 ส่งกลับทั้งหมดให้ frontend
+  });
+});
+
+// GET /api/events/:id/templates
+router.get("/:id/templates", (req, res) => {
+  const eventId = req.params.id;
+  const sql = `
+    SELECT t.*
+    FROM event_templates et
+    JOIN templates t ON et.template_id = t.id
+    WHERE et.event_id = ?
+  `;
+  db.query(sql, [eventId], (err, results) => {
+    if (err) {
+      console.error("❌ Load templates by event failed:", err);
+      return res.status(500).json({ error: "Server error" });
+    }
+    res.json(results);
+  });
+});
+
 // ✅ GET /api/events - ดึงรายการงานทั้งหมด
 router.get("/", (req, res) => {
   const sql = "SELECT * FROM events ORDER BY id DESC";
@@ -486,35 +516,7 @@ router.post("/wishes", uploadSingle, async (req, res) => {
   });
 });
 
-// GET /api/events/:id/templates
-router.get("/:id/templates", (req, res) => {
-  const eventId = req.params.id;
-  const sql = `
-    SELECT t.*
-    FROM event_templates et
-    JOIN templates t ON et.template_id = t.id
-    WHERE et.event_id = ?
-  `;
-  db.query(sql, [eventId], (err, results) => {
-    if (err) {
-      console.error("❌ Load templates by event failed:", err);
-      return res.status(500).json({ error: "Server error" });
-    }
-    res.json(results);
-  });
-});
 
-// ✅ GET /api/templates - ดึงเทมเพลตทั้งหมด
-router.get("/templates", (req, res) => {
-  const sql = `SELECT id, name FROM templates ORDER BY id DESC`;
-  db.query(sql, (err, results) => {
-    if (err) {
-      console.error("❌ Cannot fetch templates:", err);
-      return res.status(500).json({ error: "Database error" });
-    }
-    res.json(results); // 👈 ส่งกลับทั้งหมดให้ frontend
-  });
-});
 
 // ✅ export router หลังจากประกาศ route ทั้งหมด
 module.exports = router;
