@@ -487,7 +487,7 @@ router.post("/wishes", uploadSingle, async (req, res) => {
 });
 
 // GET /api/events/:id/templates
-router.get("/events/:id/templates", (req, res) => {
+router.get("/:id/templates", (req, res) => {
   const eventId = req.params.id;
   const sql = `
     SELECT t.*
