@@ -5,6 +5,12 @@ const jwt = require('jsonwebtoken');
 const connection = require('../db/db');
 require('dotenv').config();
 
+// Check if required environment variables are set
+if (!process.env.JWT_SECRET) {
+  console.error('❌ CRITICAL: JWT_SECRET is not set in environment variables');
+  process.exit(1);
+}
+
 // ✅ REGISTER ADMIN
 router.post('/register', async (req, res) => {
   const email = req.body.email?.trim();
@@ -87,29 +93,35 @@ router.post('/login', (req, res) => {
       return res.status(500).json({ error: 'เกิดข้อผิดพลาดในการตรวจสอบรหัสผ่าน' });
     }
 
+    // Double check JWT_SECRET before creating token
     if (!process.env.JWT_SECRET) {
       console.error('❌ JWT_SECRET ไม่ได้ตั้งค่าใน .env');
       return res.status(500).json({ error: 'Server configuration error' });
     }
 
-    const token = jwt.sign(
-      { id: admin.id, email: admin.email, role: admin.role },
-      process.env.JWT_SECRET,
-      { expiresIn: '1d' }
-    );
+    try {
+      const token = jwt.sign(
+        { id: admin.id, email: admin.email, role: admin.role },
+        process.env.JWT_SECRET,
+        { expiresIn: '1d' }
+      );
 
-    console.log(`✅ Admin ${admin.email} login สำเร็จ | สร้าง token แล้ว`);
+      console.log(`✅ Admin ${admin.email} login สำเร็จ | สร้าง token แล้ว`);
 
-    res.json({
-      message: 'เข้าสู่ระบบสำเร็จ',
-      token,
-      admin: {
-        id: admin.id,
-        email: admin.email,
-        name: admin.name,
-        role: admin.role,
-      },
-    });
+      res.json({
+        message: 'เข้าสู่ระบบสำเร็จ',
+        token,
+        admin: {
+          id: admin.id,
+          email: admin.email,
+          name: admin.name,
+          role: admin.role,
+        },
+      });
+    } catch (jwtError) {
+      console.error('❌ JWT Token creation error:', jwtError);
+      return res.status(500).json({ error: 'Token creation failed' });
+    }
   });
 });
 

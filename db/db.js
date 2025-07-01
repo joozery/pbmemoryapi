@@ -10,8 +10,14 @@ const connection = mysql.createConnection({
 });
 
 connection.connect((err) => {
-  if (err) throw err;
+  if (err) {
+    console.error('❌ MySQL Connection Error:', err);
+    process.exit(1); // Exit gracefully instead of throwing
+  }
   console.log('✅ MySQL Connected!');
 });
+
+// Add execute method to maintain compatibility
+connection.execute = connection.query.bind(connection);
 
 module.exports = connection;

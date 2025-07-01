@@ -13,8 +13,14 @@ const app = express();
 
 // Middleware
 app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+
+// Request logging middleware
+app.use((req, res, next) => {
+  console.log(`${new Date().toISOString()} - ${req.method} ${req.path}`);
+  next();
+});
 
 // ✅ เสิร์ฟ static หน้า UI จากโฟลเดอร์ public
 app.use(express.static(path.join(__dirname, 'public')));
@@ -43,8 +49,48 @@ app.use("/api/templates", templatesRouter);
 app.use("/api/wishes", wishesRoutes);
 app.use('/api/slips', slipsRouter);
 
+// Error handling middleware
+app.use((err, req, res, next) => {
+  console.error('❌ Unhandled Error:', err);
+  
+  // Log stack trace in development
+  if (process.env.NODE_ENV !== 'production') {
+    console.error(err.stack);
+  }
+  
+  res.status(500).json({ 
+    error: 'Internal Server Error',
+    message: process.env.NODE_ENV === 'production' ? 'Something went wrong' : err.message
+  });
+});
+
+// 404 handler
+app.use('*', (req, res) => {
+  console.log(`❌ 404 - Route not found: ${req.method} ${req.originalUrl}`);
+  res.status(404).json({ error: 'Route not found' });
+});
+
 // Port
 const PORT = process.env.PORT || 5000;
+
+// Graceful shutdown
+process.on('SIGTERM', () => {
+  console.log('🛑 SIGTERM received, shutting down gracefully');
+  connection.end(() => {
+    console.log('✅ MySQL connection closed');
+    process.exit(0);
+  });
+});
+
+process.on('SIGINT', () => {
+  console.log('🛑 SIGINT received, shutting down gracefully');
+  connection.end(() => {
+    console.log('✅ MySQL connection closed');
+    process.exit(0);
+  });
+});
+
 app.listen(PORT, () => {
   console.log(`🚀 Server is running on http://localhost:${PORT}`);
+  console.log(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
 });

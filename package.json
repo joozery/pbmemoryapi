@@ -1,4 +1,10 @@
 {
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "check-env": "node check-env.js",
+    "debug": "node --inspect server.js"
+  },
   "dependencies": {
     "bcrypt": "^6.0.0",
     "body-parser": "^2.2.0",
