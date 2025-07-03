@@ -112,17 +112,21 @@ router.post("/image", upload.single("image"), async (req, res) => {
 });
 
 // ✅ GET /api/wishes?eventId=xxx - ดึงเฉพาะ url รูป image (snapshot) ของงานนั้น
-router.get("/", (req, res) => {
-  const { eventId } = req.query;
-  if (!eventId) return res.status(400).json({ error: "Missing eventId" });
-  db.query(
-    "SELECT image FROM wishes2 WHERE event_id = ? AND image IS NOT NULL ORDER BY id DESC",
-    [eventId],
-    (err, results) => {
-      if (err) return res.status(500).json({ error: "Database error" });
-      res.json(results.map(r => r.image));
-    }
-  );
+router.get("/", async (req, res) => {
+  try {
+    const { eventId } = req.query;
+    if (!eventId) return res.status(400).json({ error: "Missing eventId" });
+    
+    const results = await db.query(
+      "SELECT image FROM wishes2 WHERE event_id = ? AND image IS NOT NULL ORDER BY id DESC",
+      [eventId]
+    );
+    
+    res.json(results.map(r => r.image));
+  } catch (err) {
+    console.error("❌ Get wishes images error:", err);
+    res.status(500).json({ error: "Database error" });
+  }
 });
 
 // ✅ GET /api/wishes/:eventId
