@@ -55,21 +55,15 @@ router.post("/", upload.single("profile_image"), async (req, res) => {
       INSERT INTO wishes2 (name, message, side, image, profile_image, agreement, event_id)
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `;
-    db.execute(
+    const result = await db.query(
       sql,
-      [name, message, side, null, profileImageUrl, isAgreement ? 1 : 0, eventId],
-      (err, result) => {
-        if (err) {
-          console.error("❌ Insert wish error:", err);
-          return res.status(500).json({ error: "Database error" });
-        }
-
-        res.status(201).json({ success: true, wishId: result.insertId });
-      }
+      [name, message, side, null, profileImageUrl, isAgreement ? 1 : 0, eventId]
     );
+
+    res.status(201).json({ success: true, wishId: result.insertId });
   } catch (error) {
-    console.error("❌ Upload profile image to Cloudinary failed:", error);
-    res.status(500).json({ error: "Image upload failed" });
+    console.error("❌ Error processing wish:", error);
+    res.status(500).json({ error: "Failed to process wish" });
   }
 });
 
@@ -105,17 +99,12 @@ router.post("/image", upload.single("image"), async (req, res) => {
       INSERT INTO wishes2 (name, message, side, image, profile_image, agreement, event_id)
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `;
-    db.execute(
+    const result = await db.query(
       sql,
-      [name, message, side, imageUrl, null, 1, eventId],
-      (err, result) => {
-        if (err) {
-          console.error("❌ Insert wish image error:", err);
-          return res.status(500).json({ error: "Database error" });
-        }
-        res.status(201).json({ success: true, wishId: result.insertId, imageUrl });
-      }
+      [name, message, side, imageUrl, null, 1, eventId]
     );
+
+    res.status(201).json({ success: true, wishId: result.insertId, imageUrl });
   } catch (error) {
     console.error("❌ Upload snapshot to Cloudinary failed:", error);
     res.status(500).json({ error: "Image upload failed" });
@@ -134,6 +123,48 @@ router.get("/", (req, res) => {
       res.json(results.map(r => r.image));
     }
   );
+});
+
+// ✅ GET /api/wishes/:eventId
+router.get("/:eventId", async (req, res) => {
+  try {
+    const { eventId } = req.params;
+    const results = await db.query(
+      "SELECT * FROM wishes2 WHERE event_id = ? ORDER BY created_at DESC",
+      [eventId]
+    );
+    res.json(results);
+  } catch (err) {
+    console.error("❌ Get wishes error:", err);
+    res.status(500).json({ error: "Failed to get wishes" });
+  }
+});
+
+// ✅ GET /api/wishes/approved/:eventId
+router.get("/approved/:eventId", async (req, res) => {
+  try {
+    const { eventId } = req.params;
+    const results = await db.query(
+      "SELECT * FROM wishes2 WHERE event_id = ? AND agreement = 1 ORDER BY created_at DESC",
+      [eventId]
+    );
+    res.json(results);
+  } catch (err) {
+    console.error("❌ Get approved wishes error:", err);
+    res.status(500).json({ error: "Failed to get approved wishes" });
+  }
+});
+
+// ✅ DELETE /api/wishes/:id
+router.delete("/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    await db.query("DELETE FROM wishes2 WHERE id = ?", [id]);
+    res.json({ success: true });
+  } catch (err) {
+    console.error("❌ Delete wish error:", err);
+    res.status(500).json({ error: "Failed to delete wish" });
+  }
 });
 
 module.exports = router;

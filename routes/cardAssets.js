@@ -12,7 +12,6 @@ const upload = multer({ storage });
 
 // POST /api/card-assets (upload)
 router.post("/upload", upload.single("file"), async (req, res) => {
-
   try {
     const { type } = req.body;
     const file = req.file;
@@ -25,12 +24,12 @@ router.post("/upload", upload.single("file"), async (req, res) => {
         public_id: uuidv4(),
         resource_type: "image",
       },
-      (error, result) => {
+      async (error, result) => {
         if (error) return res.status(500).json({ error: error.message });
 
-        const sql = "INSERT INTO card_assets (type, filename, url) VALUES (?, ?, ?)";
-        db.query(sql, [type, file.originalname, result.secure_url], (err, dbRes) => {
-          if (err) return res.status(500).json({ error: err.message });
+        try {
+          const sql = "INSERT INTO card_assets (type, filename, url) VALUES (?, ?, ?)";
+          const dbRes = await db.query(sql, [type, file.originalname, result.secure_url]);
 
           res.json({
             id: dbRes.insertId,
@@ -38,7 +37,10 @@ router.post("/upload", upload.single("file"), async (req, res) => {
             filename: file.originalname,
             url: result.secure_url,
           });
-        });
+        } catch (err) {
+          console.error("❌ Database insert error:", err);
+          res.status(500).json({ error: err.message });
+        }
       }
     );
 
@@ -50,11 +52,14 @@ router.post("/upload", upload.single("file"), async (req, res) => {
 });
 
 // GET /api/card-assets (list)
-router.get("/", (req, res) => {
-  db.query("SELECT * FROM card_assets ORDER BY uploaded_at DESC", (err, results) => {
-    if (err) return res.status(500).json({ error: err.message });
+router.get("/", async (req, res) => {
+  try {
+    const results = await db.query("SELECT * FROM card_assets ORDER BY uploaded_at DESC");
     res.json(results);
-  });
+  } catch (err) {
+    console.error("❌ Get card assets error:", err);
+    res.status(500).json({ error: err.message });
+  }
 });
 
 // DELETE /api/card-assets/:id

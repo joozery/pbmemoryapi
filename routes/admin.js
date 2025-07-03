@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const connection = require('../db/db');
+const db = require('../db/db');
 require('dotenv').config();
 
 // Check if required environment variables are set
@@ -21,31 +21,28 @@ router.post('/register', async (req, res) => {
     return res.status(400).json({ error: 'กรุณากรอกข้อมูลให้ครบ' });
   }
 
-  const checkSql = 'SELECT * FROM admins WHERE email = ?';
-  connection.query(checkSql, [email], async (err, results) => {
-    if (err) return res.status(500).json({ error: 'Database error' });
+  try {
+    const checkSql = 'SELECT * FROM admins WHERE email = ?';
+    const results = await db.query(checkSql, [email]);
 
     if (results.length > 0) {
       return res.status(409).json({ error: 'อีเมลนี้ถูกใช้แล้ว' });
     }
 
-    try {
-      const hashed = await bcrypt.hash(password, 10);
-      const insertSql = 'INSERT INTO admins (email, password, name, role) VALUES (?, ?, ?, ?)';
-      connection.query(insertSql, [email, hashed, name, 'admin'], (err2) => {
-        if (err2) return res.status(500).json({ error: 'ไม่สามารถสร้างบัญชีได้' });
+    const hashed = await bcrypt.hash(password, 10);
+    const insertSql = 'INSERT INTO admins (email, password, name, role) VALUES (?, ?, ?, ?)';
+    await db.query(insertSql, [email, hashed, name, 'admin']);
 
-        console.log(`✅ สมัครแอดมินใหม่: ${email}`);
-        res.status(201).json({ message: 'สร้างบัญชีแอดมินสำเร็จ' });
-      });
-    } catch (e) {
-      return res.status(500).json({ error: 'เกิดข้อผิดพลาดขณะเข้ารหัสรหัสผ่าน' });
-    }
-  });
+    console.log(`✅ สมัครแอดมินใหม่: ${email}`);
+    res.status(201).json({ message: 'สร้างบัญชีแอดมินสำเร็จ' });
+  } catch (err) {
+    console.error('❌ Register error:', err);
+    res.status(500).json({ error: 'เกิดข้อผิดพลาดขณะสร้างบัญชี' });
+  }
 });
 
 // ✅ LOGIN ADMIN
-router.post('/login', (req, res) => {
+router.post('/login', async (req, res) => {
   const email = req.body.email?.trim();
   const password = req.body.password?.trim();
 
@@ -53,12 +50,9 @@ router.post('/login', (req, res) => {
     return res.status(400).json({ error: 'กรุณากรอกอีเมลและรหัสผ่าน' });
   }
 
-  const sql = 'SELECT * FROM admins WHERE email = ?';
-  connection.query(sql, [email], async (err, results) => {
-    if (err) {
-      console.error('❌ Database error:', err);
-      return res.status(500).json({ error: 'Database error' });
-    }
+  try {
+    const sql = 'SELECT * FROM admins WHERE email = ?';
+    const results = await db.query(sql, [email]);
 
     console.log('📥 Email ที่รับมา:', email);
     console.log('🧾 ผลลัพธ์ DB:', results);
@@ -122,7 +116,10 @@ router.post('/login', (req, res) => {
       console.error('❌ JWT Token creation error:', jwtError);
       return res.status(500).json({ error: 'Token creation failed' });
     }
-  });
+  } catch (err) {
+    console.error('❌ Login database error:', err);
+    return res.status(500).json({ error: 'เกิดข้อผิดพลาดในการเชื่อมต่อฐานข้อมูล' });
+  }
 });
 
 // ✅ MIDDLEWARE: ตรวจ token

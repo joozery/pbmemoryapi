@@ -2,7 +2,7 @@
 const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
-const connection = require('./db/db'); // เชื่อม MySQL
+const db = require('./db/db'); // เชื่อม MySQL Pool
 const path = require('path');
 
 // โหลด .env
@@ -76,17 +76,23 @@ const PORT = process.env.PORT || 5000;
 // Graceful shutdown
 process.on('SIGTERM', () => {
   console.log('🛑 SIGTERM received, shutting down gracefully');
-  connection.end(() => {
+  db.end().then(() => {
     console.log('✅ MySQL connection closed');
     process.exit(0);
+  }).catch((err) => {
+    console.error('❌ Error closing MySQL connection:', err);
+    process.exit(1);
   });
 });
 
 process.on('SIGINT', () => {
   console.log('🛑 SIGINT received, shutting down gracefully');
-  connection.end(() => {
+  db.end().then(() => {
     console.log('✅ MySQL connection closed');
     process.exit(0);
+  }).catch((err) => {
+    console.error('❌ Error closing MySQL connection:', err);
+    process.exit(1);
   });
 });
 
