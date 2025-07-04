@@ -507,6 +507,48 @@ router.get("/wishes", async (req, res) => {
   }
 });
 
+// GET /api/wishes/all?eventId=:eventId - ดึงคำอวยพรทั้งหมดของงาน (สำหรับ dashboard)
+router.get("/wishes/all", async (req, res) => {
+  try {
+    const { eventId } = req.query;
+    if (!eventId) {
+      return res.status(400).json({ error: "Missing eventId parameter" });
+    }
+
+    const sql = `
+      SELECT id, image_url, name, message, side, show_in_slideshow, created_at
+      FROM wishes 
+      WHERE event_id = ?
+      ORDER BY created_at DESC
+    `;
+    
+    const results = await db.query(sql, [eventId]);
+    res.json(results);
+  } catch (err) {
+    console.error("❌ Fetch all wishes error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// DELETE /api/wishes/:id - ลบคำอวยพร
+router.delete("/wishes/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    
+    const sql = `DELETE FROM wishes WHERE id = ?`;
+    const result = await db.query(sql, [id]);
+    
+    if (result.affectedRows === 0) {
+      return res.status(404).json({ error: "Wish not found" });
+    }
+    
+    res.json({ success: true, message: "Wish deleted successfully" });
+  } catch (err) {
+    console.error("❌ Delete wish error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
 // GET /api/events/:id/templates
 router.get("/events/:id/templates", async (req, res) => {
   try {
