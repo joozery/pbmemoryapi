@@ -482,39 +482,50 @@ router.post("/wishes/image", uploadSingle, async (req, res) => {
   }
 });
 
-// GET /api/wishes?eventId=:eventId - ดึงคำอวยพรของงาน (รองรับทั้ง slideshow และ dashboard)
+// GET /api/wishes?eventId=:eventId - ดึงคำอวยพรของงาน (สำหรับ slideshow และ gallery)
 router.get("/wishes", async (req, res) => {
   try {
-    const { eventId, showAll } = req.query;
+    const { eventId } = req.query;
     if (!eventId) {
       return res.status(400).json({ error: "Missing eventId parameter" });
     }
 
-    let sql;
-    if (showAll === 'true') {
-      // สำหรับ Dashboard - ดูทั้งหมด
-      sql = `
-        SELECT id, image_url, name, message, side, show_in_slideshow, created_at
-        FROM wishes 
-        WHERE event_id = ?
-        ORDER BY created_at DESC
-      `;
-      const results = await db.query(sql, [eventId]);
-      res.json(results);
-    } else {
-      // สำหรับ Slideshow - เฉพาะที่แสดงได้
-      sql = `
-        SELECT image_url, name, message, side, show_in_slideshow
-        FROM wishes 
-        WHERE event_id = ? AND show_in_slideshow = 1
-        ORDER BY created_at ASC
-      `;
-      const results = await db.query(sql, [eventId]);
-      const imageUrls = results.map(wish => wish.image_url).filter(url => url);
-      res.json(imageUrls);
-    }
+    const sql = `
+      SELECT image_url, name, message, side, show_in_slideshow
+      FROM wishes 
+      WHERE event_id = ? AND show_in_slideshow = 1
+      ORDER BY created_at ASC
+    `;
+    
+    const results = await db.query(sql, [eventId]);
+    // ส่งกลับเฉพาะ image_url สำหรับ slideshow
+    const imageUrls = results.map(wish => wish.image_url).filter(url => url);
+    res.json(imageUrls);
   } catch (err) {
     console.error("❌ Fetch wishes error:", err);
+    res.status(500).json({ error: "Server error" });
+  }
+});
+
+// GET /api/wishes/all?eventId=:eventId - ดึงคำอวยพรทั้งหมดของงาน (สำหรับ dashboard)
+router.get("/wishes/all", async (req, res) => {
+  try {
+    const { eventId } = req.query;
+    if (!eventId) {
+      return res.status(400).json({ error: "Missing eventId parameter" });
+    }
+
+    const sql = `
+      SELECT id, image_url, name, message, side, show_in_slideshow, created_at
+      FROM wishes 
+      WHERE event_id = ?
+      ORDER BY created_at DESC
+    `;
+    
+    const results = await db.query(sql, [eventId]);
+    res.json(results);
+  } catch (err) {
+    console.error("❌ Fetch all wishes error:", err);
     res.status(500).json({ error: "Server error" });
   }
 });
