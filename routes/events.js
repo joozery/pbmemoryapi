@@ -431,7 +431,7 @@ router.put("/:id", uploadFields, async (req, res) => {
 // POST /api/wishes
 router.post("/wishes", uploadSingle, async (req, res) => {
   try {
-    const { name, message, side, eventId } = req.body;
+    const { name, message, side, eventId, agree } = req.body;
     let imageUrl = null;
 
     if (req.file) {
@@ -446,12 +446,64 @@ router.post("/wishes", uploadSingle, async (req, res) => {
       imageUrl = result.secure_url;
     }
 
-    const sql = `INSERT INTO wishes (event_id, name, message, side, image_url) VALUES (?, ?, ?, ?, ?)`;
-    const result = await db.query(sql, [eventId, name, message, side, imageUrl]);
+    const sql = `INSERT INTO wishes (event_id, name, message, side, image_url, show_in_slideshow) VALUES (?, ?, ?, ?, ?, ?)`;
+    const result = await db.query(sql, [eventId, name, message, side, imageUrl, agree === 'true']);
     res.status(201).json({ success: true });
   } catch (error) {
     console.error("❌ Post wish error:", error);
     res.status(500).json({ error: "DB error" });
+  }
+});
+
+// POST /api/wishes/image - สำหรับส่งเฉพาะรูปภาพ (snapshot)
+router.post("/wishes/image", uploadSingle, async (req, res) => {
+  try {
+    const { name, message, side, eventId, agree } = req.body;
+    let imageUrl = null;
+
+    if (req.file) {
+      const result = await new Promise((resolve, reject) => {
+        cloudinary.uploader
+          .upload_stream({ folder: "wish_images" }, (error, result) => {
+            if (error) return reject(error);
+            resolve(result);
+          })
+          .end(req.file.buffer);
+      });
+      imageUrl = result.secure_url;
+    }
+
+    const sql = `INSERT INTO wishes (event_id, name, message, side, image_url, show_in_slideshow) VALUES (?, ?, ?, ?, ?, ?)`;
+    const result = await db.query(sql, [eventId, name, message, side, imageUrl, agree === 'true']);
+    res.status(201).json({ success: true });
+  } catch (error) {
+    console.error("❌ Upload wish image error:", error);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
+
+// GET /api/wishes?eventId=:eventId - ดึงคำอวยพรของงาน (สำหรับ slideshow และ gallery)
+router.get("/wishes", async (req, res) => {
+  try {
+    const { eventId } = req.query;
+    if (!eventId) {
+      return res.status(400).json({ error: "Missing eventId parameter" });
+    }
+
+    const sql = `
+      SELECT image_url, name, message, side, show_in_slideshow
+      FROM wishes 
+      WHERE event_id = ? AND show_in_slideshow = 1
+      ORDER BY created_at ASC
+    `;
+    
+    const results = await db.query(sql, [eventId]);
+    // ส่งกลับเฉพาะ image_url สำหรับ slideshow
+    const imageUrls = results.map(wish => wish.image_url).filter(url => url);
+    res.json(imageUrls);
+  } catch (err) {
+    console.error("❌ Fetch wishes error:", err);
+    res.status(500).json({ error: "Server error" });
   }
 });
 
