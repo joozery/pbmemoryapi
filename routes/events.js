@@ -9,8 +9,10 @@ const storage = multer.memoryStorage();
 const uploadFields = multer({ storage }).fields([
   { name: "cover", maxCount: 1 },
   { name: "cover2", maxCount: 1 },
-  { name: "groom_icon_image", maxCount: 1 }, // เพิ่ม
-  { name: "bride_icon_image", maxCount: 1 }, // เพิ่ม
+  { name: "groom_icon_image", maxCount: 1 },
+  { name: "bride_icon_image", maxCount: 1 },
+  { name: "groomQRCode", maxCount: 1 }, // เพิ่ม QR Code ฝ่ายเจ้าบ่าว
+  { name: "brideQRCode", maxCount: 1 }, // เพิ่ม QR Code ฝ่ายเจ้าสาว
 ]);
 const uploadSingle = multer({ storage }).single("image");
 
@@ -39,18 +41,29 @@ router.post("/", uploadFields, async (req, res) => {
       bride_label,
       groom_icon,
       bride_icon,
-      promptpay_groom, // เพิ่ม
-      promptpay_bride, // เพิ่ม
+      promptpay_groom,
+      promptpay_bride,
+      
+      // เพิ่มฟิลด์ใหม่สำหรับข้อมูลธนาคาร
+      showBankAccount,
+      groom_bank,
+      groom_account_number,
+      groom_account_name,
+      bride_bank,
+      bride_account_number,
+      bride_account_name,
     } = req.body;
 
     let coverImageUrl = null;
-    let coverImage2Url = null; // ✅ เพิ่มตรงนี้
+    let coverImage2Url = null;
     const templateIds = JSON.parse(req.body.templateIds || "[]");
 
     let groomIconImageUrl = req.body.groom_icon_image || null;
     let brideIconImageUrl = req.body.bride_icon_image || null;
+    let groomQRCodeUrl = null;
+    let brideQRCodeUrl = null;
 
-    // groom_icon_image
+    // อัปโหลด groom_icon_image
     if (
       req.files &&
       req.files.groom_icon_image &&
@@ -69,7 +82,7 @@ router.post("/", uploadFields, async (req, res) => {
       groomIconImageUrl = result.secure_url;
     }
 
-    // bride_icon_image
+    // อัปโหลด bride_icon_image
     if (
       req.files &&
       req.files.bride_icon_image &&
@@ -86,6 +99,44 @@ router.post("/", uploadFields, async (req, res) => {
         stream.end(req.files.bride_icon_image[0].buffer);
       });
       brideIconImageUrl = result.secure_url;
+    }
+
+    // อัปโหลด groom QR Code
+    if (
+      req.files &&
+      req.files.groomQRCode &&
+      req.files.groomQRCode[0]
+    ) {
+      const result = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "event_qrcodes" },
+          (error, result) => {
+            if (error) return reject(error);
+            resolve(result);
+          }
+        );
+        stream.end(req.files.groomQRCode[0].buffer);
+      });
+      groomQRCodeUrl = result.secure_url;
+    }
+
+    // อัปโหลด bride QR Code
+    if (
+      req.files &&
+      req.files.brideQRCode &&
+      req.files.brideQRCode[0]
+    ) {
+      const result = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "event_qrcodes" },
+          (error, result) => {
+            if (error) return reject(error);
+            resolve(result);
+          }
+        );
+        stream.end(req.files.brideQRCode[0].buffer);
+      });
+      brideQRCodeUrl = result.secure_url;
     }
 
     // ✅ อัปโหลดภาพหน้าปกขึ้น Cloudinary
@@ -126,8 +177,10 @@ router.post("/", uploadFields, async (req, res) => {
         show_slip_button, slip_button_text, slip_button_bg, slip_button_text_color,
         show_view_wishes_button, view_wishes_button_text, view_wishes_button_bg, view_wishes_button_text_color,
         groom_label, bride_label, groom_icon, groom_icon_image, bride_icon_image, cover_image2,
-        promptpay_groom, promptpay_bride
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        promptpay_groom, promptpay_bride,
+        show_bank_account, groom_bank, groom_account_number, groom_account_name, groom_qr_code,
+        bride_bank, bride_account_number, bride_account_name, bride_qr_code
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
     const values = [
@@ -154,6 +207,15 @@ router.post("/", uploadFields, async (req, res) => {
       coverImage2Url,
       promptpay_groom || null,
       promptpay_bride || null,
+      showBankAccount === "true",
+      groom_bank || null,
+      groom_account_number || null,
+      groom_account_name || null,
+      groomQRCodeUrl,
+      bride_bank || null,
+      bride_account_number || null,
+      bride_account_name || null,
+      brideQRCodeUrl,
     ];
 
     const result = await db.query(sql, values);
@@ -259,8 +321,17 @@ router.put("/:id", uploadFields, async (req, res) => {
       bride_label,
       groom_icon,
       bride_icon,
-      promptpay_groom, // ✅ เพิ่มตรงนี้
-      promptpay_bride, // ✅ เพิ่มตรงนี้
+      promptpay_groom,
+      promptpay_bride,
+      
+      // เพิ่มฟิลด์ใหม่สำหรับข้อมูลธนาคาร
+      showBankAccount,
+      groom_bank,
+      groom_account_number,
+      groom_account_name,
+      bride_bank,
+      bride_account_number,
+      bride_account_name,
     } = req.body;
 
     let coverImageUrl = req.body.cover_image || null;
@@ -268,6 +339,8 @@ router.put("/:id", uploadFields, async (req, res) => {
 
     let groomIconImageUrl = req.body.groom_icon_image || null;
     let brideIconImageUrl = req.body.bride_icon_image || null;
+    let groomQRCodeUrl = req.body.groom_qr_code || null;
+    let brideQRCodeUrl = req.body.bride_qr_code || null;
 
     // groom_icon_image
     if (
@@ -305,6 +378,44 @@ router.put("/:id", uploadFields, async (req, res) => {
         stream.end(req.files.bride_icon_image[0].buffer);
       });
       brideIconImageUrl = result.secure_url;
+    }
+
+    // อัปโหลด groom QR Code
+    if (
+      req.files &&
+      req.files.groomQRCode &&
+      req.files.groomQRCode[0]
+    ) {
+      const result = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "event_qrcodes" },
+          (error, result) => {
+            if (error) return reject(error);
+            resolve(result);
+          }
+        );
+        stream.end(req.files.groomQRCode[0].buffer);
+      });
+      groomQRCodeUrl = result.secure_url;
+    }
+
+    // อัปโหลด bride QR Code
+    if (
+      req.files &&
+      req.files.brideQRCode &&
+      req.files.brideQRCode[0]
+    ) {
+      const result = await new Promise((resolve, reject) => {
+        const stream = cloudinary.uploader.upload_stream(
+          { folder: "event_qrcodes" },
+          (error, result) => {
+            if (error) return reject(error);
+            resolve(result);
+          }
+        );
+        stream.end(req.files.brideQRCode[0].buffer);
+      });
+      brideQRCodeUrl = result.secure_url;
     }
 
     // ✅ ถ้ามีไฟล์ใหม่ ให้อัปโหลดขึ้น Cloudinary
@@ -368,8 +479,10 @@ router.put("/:id", uploadFields, async (req, res) => {
         show_wish_button = ?, wish_button_text = ?, wish_button_bg = ?, wish_button_text_color = ?,
         show_slip_button = ?, slip_button_text = ?, slip_button_bg = ?, slip_button_text_color = ?,
         show_view_wishes_button = ?, view_wishes_button_text = ?, view_wishes_button_bg = ?, view_wishes_button_text_color = ?,
-        groom_label = ?, bride_label = ?, groom_icon = ?, bride_icon = ? , groom_icon_image = ?, bride_icon_image = ?, cover_image2 = ?,
-        promptpay_groom = ?, promptpay_bride = ?
+        groom_label = ?, bride_label = ?, groom_icon = ?, bride_icon = ?, groom_icon_image = ?, bride_icon_image = ?, cover_image2 = ?,
+        promptpay_groom = ?, promptpay_bride = ?,
+        show_bank_account = ?, groom_bank = ?, groom_account_number = ?, groom_account_name = ?, groom_qr_code = ?,
+        bride_bank = ?, bride_account_number = ?, bride_account_name = ?, bride_qr_code = ?
       WHERE id = ?
     `;
 
@@ -398,6 +511,15 @@ router.put("/:id", uploadFields, async (req, res) => {
       coverImage2Url,
       promptpay_groom || null,
       promptpay_bride || null,
+      showBankAccount === "true",
+      groom_bank || null,
+      groom_account_number || null,
+      groom_account_name || null,
+      groomQRCodeUrl,
+      bride_bank || null,
+      bride_account_number || null,
+      bride_account_name || null,
+      brideQRCodeUrl,
       req.params.id,
     ];
 
