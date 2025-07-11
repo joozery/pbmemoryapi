@@ -24,16 +24,19 @@ router.post("/", uploadFields, async (req, res) => {
       eventDate,
       showWishButton,
       wishButtonText,
+      wishButtonTextEn,
       wishButtonBg,
       wishButtonTextColor,
 
       showSlipButton,
       slipButtonText,
+      slipButtonTextEn,
       slipButtonBg,
       slipButtonTextColor,
 
       showViewWishesButton,
       viewWishesButtonText,
+      viewWishesButtonTextEn,
       viewWishesButtonBg,
       viewWishesButtonTextColor,
 
@@ -173,14 +176,14 @@ router.post("/", uploadFields, async (req, res) => {
     const sql = `
       INSERT INTO events (
         title, event_date, cover_image,
-        show_wish_button, wish_button_text, wish_button_bg, wish_button_text_color,
-        show_slip_button, slip_button_text, slip_button_bg, slip_button_text_color,
-        show_view_wishes_button, view_wishes_button_text, view_wishes_button_bg, view_wishes_button_text_color,
+        show_wish_button, wish_button_text, wish_button_text_en, wish_button_bg, wish_button_text_color,
+        show_slip_button, slip_button_text, slip_button_text_en, slip_button_bg, slip_button_text_color,
+        show_view_wishes_button, view_wishes_button_text, view_wishes_button_text_en, view_wishes_button_bg, view_wishes_button_text_color,
         groom_label, bride_label, groom_icon, groom_icon_image, bride_icon_image, cover_image2,
         promptpay_groom, promptpay_bride,
         show_bank_account, groom_bank, groom_account_number, groom_account_name, groom_qr_code,
         bride_bank, bride_account_number, bride_account_name, bride_qr_code
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
     const values = [
@@ -189,14 +192,17 @@ router.post("/", uploadFields, async (req, res) => {
       coverImageUrl,
       showWishButton === "true",
       wishButtonText,
+      wishButtonTextEn || "Start writing a wish",
       wishButtonBg,
       wishButtonTextColor,
       showSlipButton === "true",
       slipButtonText,
+      slipButtonTextEn || "Upload PromptPay slip",
       slipButtonBg,
       slipButtonTextColor,
       showViewWishesButton === "true",
       viewWishesButtonText,
+      viewWishesButtonTextEn || "View all wish cards",
       viewWishesButtonBg,
       viewWishesButtonTextColor,
       groom_label,
@@ -304,16 +310,19 @@ router.put("/:id", uploadFields, async (req, res) => {
       eventDate,
       showWishButton,
       wishButtonText,
+      wishButtonTextEn,
       wishButtonBg,
       wishButtonTextColor,
 
       showSlipButton,
       slipButtonText,
+      slipButtonTextEn,
       slipButtonBg,
       slipButtonTextColor,
 
       showViewWishesButton,
       viewWishesButtonText,
+      viewWishesButtonTextEn,
       viewWishesButtonBg,
       viewWishesButtonTextColor,
 
