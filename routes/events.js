@@ -406,6 +406,8 @@ router.put("/:id", uploadFields, async (req, res) => {
         stream.end(req.files.groomQRCode[0].buffer);
       });
       groomQRCodeUrl = result.secure_url;
+    } else if (req.body.groom_qr_code_url) {
+      groomQRCodeUrl = req.body.groom_qr_code_url;
     }
 
     // อัปโหลด bride QR Code
@@ -425,6 +427,8 @@ router.put("/:id", uploadFields, async (req, res) => {
         stream.end(req.files.brideQRCode[0].buffer);
       });
       brideQRCodeUrl = result.secure_url;
+    } else if (req.body.bride_qr_code_url) {
+      brideQRCodeUrl = req.body.bride_qr_code_url;
     }
 
     // ✅ ถ้ามีไฟล์ใหม่ ให้อัปโหลดขึ้น Cloudinary
