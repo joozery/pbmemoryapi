@@ -175,15 +175,15 @@ router.post("/", uploadFields, async (req, res) => {
     // ✅ Insert into events
     const sql = `
       INSERT INTO events (
-  title, event_date, cover_image,
-  show_wish_button, wish_button_text, wish_button_text_en, wish_button_bg, wish_button_text_color,
-  show_slip_button, slip_button_text, slip_button_text_en, slip_button_bg, slip_button_text_color,
-  show_view_wishes_button, view_wishes_button_text, view_wishes_button_text_en, view_wishes_button_bg, view_wishes_button_text_color,
-  groom_label, bride_label, groom_icon, bride_icon, groom_icon_image, bride_icon_image, cover_image2,
-  promptpay_groom, promptpay_bride,
-  show_bank_account, groom_bank, groom_account_number, groom_account_name, groom_qr_code,
-  bride_bank, bride_account_number, bride_account_name, bride_qr_code
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        title, event_date, cover_image,
+        show_wish_button, wish_button_text, wish_button_text_en, wish_button_bg, wish_button_text_color,
+        show_slip_button, slip_button_text, slip_button_text_en, slip_button_bg, slip_button_text_color,
+        show_view_wishes_button, view_wishes_button_text, view_wishes_button_text_en, view_wishes_button_bg, view_wishes_button_text_color,
+        groom_label, bride_label, groom_icon, bride_icon, groom_icon_image, bride_icon_image, cover_image2,
+        promptpay_groom, promptpay_bride,
+        show_bank_account, groom_bank, groom_account_number, groom_account_name, groom_qr_code,
+        bride_bank, bride_account_number, bride_account_name, bride_qr_code
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
     const values = [
