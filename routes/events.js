@@ -182,8 +182,8 @@ router.post("/", uploadFields, async (req, res) => {
         groom_label, bride_label, groom_icon, groom_icon_image, bride_icon_image, cover_image2,
         promptpay_groom, promptpay_bride,
         show_bank_account, groom_bank, groom_account_number, groom_account_name, groom_qr_code,
-        bride_bank, bride_account_number, bride_account_name, bride_qr_code
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        bride_bank, bride_account_number, bride_account_name, bride_qr_code ,bride_icon
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `;
 
     const values = [
